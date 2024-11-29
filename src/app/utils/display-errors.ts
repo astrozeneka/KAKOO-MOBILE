@@ -38,6 +38,8 @@ export const displayErrors = (
           displayedError[key] = translate("At least one field is required")
         } else if (form.controls[key].errors?.['yearOfExperience']) {
           displayedError[key] = translate("Invalid year of experience")
+        } else if (form.controls[key].errors?.['dailyRate']) {
+          displayedError[key] = translate("Invalid daily rate")
         } else {
           console.warn("Unhandled validation error message " + key)
         }
