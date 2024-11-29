@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonIcon } from '@ionic/angular/standalone';
 import { TopbarComponent } from 'src/app/components/topbar/topbar.component';
@@ -16,6 +16,10 @@ import {AlertController} from "@ionic/angular";
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
 import { catch400Error } from 'src/app/utils/catch400Error';
 import { createDeletePrompt } from 'src/app/utils/delete-prompt';
+import { LDatePipe } from 'src/app/ldate.pipe';
+import localeEn from '@angular/common/locales/en';
+import localeFr from '@angular/common/locales/fr';
+import { SqueezeTextPipe } from 'src/app/squeeze-text.pipe';
 
 
 interface UXProjectPortfolioEntity extends ProjectPortfolioEntity {
@@ -31,7 +35,7 @@ interface UXProjectPortfolioEntity extends ProjectPortfolioEntity {
   styleUrls: ['./projects.page.scss'],
   standalone: true,
   imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, TopbarComponent, BackButtonComponent, IonButton, ExperienceCardComponent, IonIcon,
-    SectionHeadingComponent, I18nPipeShortened
+    SectionHeadingComponent, I18nPipeShortened, LDatePipe, SqueezeTextPipe
   ]
 })
 export class ProjectsPage extends CandidateForm implements OnInit { // CandidateForm is not needed anymore since ContentService manage the data for us already
@@ -60,14 +64,19 @@ export class ProjectsPage extends CandidateForm implements OnInit { // Candidate
   // Submit button status
   buttonDisabled: boolean = true
 
+  // the language
+  lang: "en"|"fr" = "en"
+
   constructor(
     private cs:ContentService,
     public router:Router,
     private alertController:AlertController,
     public t: TranslateService,
-    private cdr:ChangeDetectorRef
+    private cdr:ChangeDetectorRef,
+    public translate: TranslateService
   ) { 
     super()
+    this.lang = (this.translate.currentLang.includes("fr") ? "fr" : "en") as "en"|"fr"
   }
 
   ngOnInit() {
@@ -80,6 +89,10 @@ export class ProjectsPage extends CandidateForm implements OnInit { // Candidate
         // set the button to disabled if no projects have been added
         this.buttonDisabled = this.candidate.projectPortfolioEntities.length === 0
       })
+
+    // The date language
+    registerLocaleData(localeFr);
+    registerLocaleData(localeEn);
   }
 
   async deleteProject(entity: UXProjectPortfolioEntity){

@@ -20,6 +20,7 @@ import {AlertController} from "@ionic/angular";
 import { createDeletePrompt } from 'src/app/utils/delete-prompt';
 import{ Location } from '@angular/common';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
+import { PastDateValidator, startEndDateValidator } from 'src/app/utils/validators';
 
 interface EditableProjectPortfolioEntity extends ProjectPortfolioEntity{
   skills: string[]
@@ -39,10 +40,11 @@ export class ProjectFormPage extends EditAddForm<ProjectPortfolioEntity> impleme
     projectTitle: new FormControl('', [Validators.required]),
     projectDescription: new FormControl('', [Validators.required]),
     projectURL: new FormControl('', [UrlValidator]),
-    startDate: new FormControl('', [Validators.required]),
+    startDate: new FormControl('', [Validators.required, PastDateValidator]),
     endDate: new FormControl('', []),
-    skills: new FormControl([], [])
-  })
+    skills: new FormControl([], []) // Unused for now
+  },
+  { validators: startEndDateValidator })
   displayedError:{[key:string]:string|undefined} = {
     projectTitle: undefined,
     projectDescription: undefined,
@@ -90,15 +92,19 @@ export class ProjectFormPage extends EditAddForm<ProjectPortfolioEntity> impleme
   async ngOnInit() {
     await this.initialize()
 
-    console.log(this.candidate)
-    console.log(this.candidate.skillListEntities)
+    // Feature for a better feedback management
+    this.form.statusChanges.subscribe((status)=>{
+      if (this.form.invalid) {
+        this._displayErrors()
+      }
+    })
   }
 
   override submit(){
     // Mark form as touched
     this.form.markAllAsTouched()
     if (this.form.invalid){
-      displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
+      this._displayErrors()
       this.cdr.detectChanges()
       return;
     }
@@ -150,6 +156,23 @@ export class ProjectFormPage extends EditAddForm<ProjectPortfolioEntity> impleme
             //this.router.navigate(["/projects"], {replaceUrl: true})
           })
       })
+  }
+
+
+
+  private _displayErrors(){
+
+    // Manually trigger end-date error in case startEndDate validator have error
+    if (this.form.errors?.['startEndDate']){
+      this.form.controls['endDate'].setErrors({...this.form.controls['endDate'].errors, startEndDate: true}, {emitEvent: false})
+    } else {
+      const {startEndDate, ...otherErrors} = this.form.controls['endDate'].errors || {}
+      this.form.controls['endDate'].setErrors(Object.keys(otherErrors).length ? otherErrors : null, {emitEvent: false})
+    }
+
+    displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
+    
+    this.cdr.detectChanges()
   }
 
 }
