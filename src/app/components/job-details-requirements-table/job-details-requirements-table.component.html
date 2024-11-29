@@ -9,7 +9,11 @@
       {{ "Experience" |_ }}
     </div>
     <div class="value">
-      {{ jobEntity?.totalExperience ?? '-' }} Year{{ jobEntity?.totalExperience! > 1 ? 's' : '' }}
+      @if (lang == 'en'){
+        {{ jobEntity?.totalExperience ?? '-' }} Year{{ jobEntity?.totalExperience! > 1 ? 's' : '' }}
+      } @else if (lang == 'fr'){
+        {{ jobEntity?.totalExperience ?? '-' }} an{{ jobEntity?.totalExperience! > 1 ? 's' : '' }}
+      }
     </div>
   </div>
   <div class="item">

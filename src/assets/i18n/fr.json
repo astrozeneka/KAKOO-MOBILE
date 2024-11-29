@@ -290,7 +290,10 @@
     "Optional": "Facultatif",
 
     "Present": "Présent",
-
+    "The candidate rejected the job": "Le candidat a rejeté l'emploi",
+    "The candidate accepted the job": "Le candidat a accepté l'emploi",
+    "This job offer is not open for application anymore": "Cette offre d'emploi n'est plus ouverte à la candidature",
+    
     "":""
 
 }

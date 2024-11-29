@@ -48,6 +48,8 @@ export class DashboardPage extends BottomNavbarTarget implements OnInit {
   candidateAssessmentEntities: CandidateAssessmentEntity[] = []
   dashboardMetrics: ExtendedDashboardMetrics = {} as any
 
+  // Notifications (have notifications or not)
+
   constructor(
     router: Router,
     private cs: ContentService,
