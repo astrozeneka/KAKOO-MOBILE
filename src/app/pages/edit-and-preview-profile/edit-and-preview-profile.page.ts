@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonIcon, IonButton } from '@ionic/angular/standalone';
 import { ExperienceCardComponent } from 'src/app/components/experience-card/experience-card.component';
@@ -23,6 +23,10 @@ import { ProfileUtilsService } from 'src/app/services/profile-utils.service';
 import { displayErrors } from 'src/app/utils/display-errors';
 import { UxButtonComponent } from 'src/app/submodules/angular-ux-button/standalone/ux-button.component';
 import { FeedbackService } from 'src/app/services/feedback.service';
+import localeEn from '@angular/common/locales/en';
+import localeFr from '@angular/common/locales/fr';
+import { LDatePipe } from 'src/app/ldate.pipe';
+import { SqueezeTextPipe } from 'src/app/squeeze-text.pipe';
 
 interface UXCandidateEducationEntity extends CandidateEducationEntity, DeletableEntity {}
 interface UXCandidateCertificateEntity extends CandidateCertificateEntity, DeletableEntity {}
@@ -39,7 +43,7 @@ type Identifiable = CandidateEducationEntity & CandidateCertificateEntity & Work
   imports: [IonButton, IonIcon, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, ExperienceCardComponent,
     ProfileBasicDetailsCardComponent, ProfileJobPreferencesCardComponent, ProfileSkillChipsCardComponent,
     ProfileSocialMediaLinksCardComponent, TopbarComponent, BackButtonComponent, SectionHeadingComponent, ChipInputComponent,
-    ChipInputComponent, ReactiveFormsModule, I18nPipeShortened, UxButtonComponent
+    ChipInputComponent, ReactiveFormsModule, I18nPipeShortened, UxButtonComponent, LDatePipe, SqueezeTextPipe
   ]
 })
 export class EditAndPreviewProfilePage implements OnInit {
@@ -91,6 +95,9 @@ export class EditAndPreviewProfilePage implements OnInit {
   // Skill Options
   skillOptions:SkillEntity[] = []
 
+  // the language
+  lang: "en"|"fr" = "en"
+
   constructor(
     private cs:ContentService,
     public router:Router,
@@ -99,7 +106,9 @@ export class EditAndPreviewProfilePage implements OnInit {
     public pus: ProfileUtilsService,
     private translate: TranslateService,
     private fs: FeedbackService
-  ) { }
+  ) {     
+    this.lang = (this.translate.currentLang.includes("fr") ? "fr" : "en") as "en"|"fr"
+  }
 
   ngOnInit() {
     // Synchronizing data from candidate (from both the server and the cache)
@@ -158,6 +167,9 @@ export class EditAndPreviewProfilePage implements OnInit {
         this.candidateProjectEntities = projects as UXProjectPortfolioEntity[]
       })
 
+    // The date language
+    registerLocaleData(localeFr);
+    registerLocaleData(localeEn);
   }
 
   async deleteEducation(entity:UXCandidateEducationEntity){

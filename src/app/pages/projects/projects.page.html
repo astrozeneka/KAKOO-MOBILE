@@ -73,7 +73,7 @@
           {{ entity.projectDescription | squeezeText }}
         </div>
         <div slot="footer">
-          Duration: 
+          {{ "Duration" |_ }}: 
           <b>
             {{ entity.startDate | lDate: 'MMM yyyy': lang}} – 
             @if (entity.endDate){
