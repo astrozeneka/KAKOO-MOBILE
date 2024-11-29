@@ -5,7 +5,7 @@ import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, Ion
 import { TopbarComponent } from 'src/app/components/topbar/topbar.component';
 import { BackButtonComponent } from "../../back-button/back-button.component";
 import { ChipInputComponent } from 'src/app/components/chip-input/chip-input.component';
-import { phoneFullValidator, PhoneSelectorComponent } from "../../submodules/phone-selector/phone-selector.component";
+import { phoneFullRequired, phoneFullValidator, PhoneSelectorComponent } from "../../submodules/phone-selector/phone-selector.component";
 import { Candidate, CityEntity, CountryEntity, LanguageEntity, StateEntity } from 'src/app/models/Candidate';
 import { ContentService } from 'src/app/services/content.service';
 import { catchError, filter, finalize, Observable, throwError } from 'rxjs';
@@ -47,7 +47,7 @@ export class PersonalInformationPage implements OnInit {
     'birthDay': new FormControl("", []), // Disabled actually
     'email': new FormControl("", [Validators.required, Validators.email]),
 
-    'phonefull': new FormControl("", [phoneFullValidator]),
+    'phonefull': new FormControl("", [phoneFullValidator, phoneFullRequired]),
     
     'jobTitle': new FormControl("", []), // replaced by 'profile'
     'profile': new FormControl("", [Validators.required]), // Replace 'jobTitle'

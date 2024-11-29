@@ -125,7 +125,9 @@
           {{ entity.issuingOrganization }}
         </div>
         <div slot="footer">
-          <div class="chip">{{ entity.issueDate | date: "MMMM YYYY" }}</div>
+          <div class="chip">
+            {{ entity.issueDate | lDate: 'MMMM YYYY': lang }}
+          </div>
         </div>
       </app-experience-card>
       <!--

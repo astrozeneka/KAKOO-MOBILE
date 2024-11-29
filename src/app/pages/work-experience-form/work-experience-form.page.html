@@ -58,9 +58,10 @@
       <div>
         <!-- Should edit the form below to use profile utils details and key accessor -->
         <app-chip-input
-          label="Type of employment"
-          placeholder="Select Type of Employment"
-          [options]="['Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary', 'Freelance']"
+          label="{{ 'Type of employment' |_ }}*"
+          placeholder="{{ 'Select Type of Employment' |_ }}"
+          [keyAccessor]="pus.employmentTypeKeyAccessor"
+          [options]="employmentTypeOptions"
           formControlName="employmentType"
           [errorText]="displayedError['employmentType']"
           mode="single"
@@ -78,9 +79,10 @@
       </div>
       <div>
         <app-chip-input
-          label="{{ 'Work Type' |_ }}"
+          label="{{ 'Work Type' |_ }}*"
           placeholder="{{ 'Select Work Type' |_ }}"
-          [options]="['Remote', 'On-site', 'Hybrid']"
+          [keyAccessor]="pus.workTypeKeyAccessor"
+          [options]="workTypeOptions"
           formControlName="workType"
           [errorText]="displayedError['workType']"
           mode="single"></app-chip-input>
@@ -102,7 +104,7 @@
           placeholder="{{ '31/12/2022' |_ }}"
           fill="outline"
           label-placement="stacked"
-          label="{{ 'End Date*' |_ }}"
+          label="{{ 'End Date' |_ }}"
           formControlName="endDate"
           [errorText]="displayedError['endDate']"
         >

@@ -32,6 +32,8 @@
     "Phone number already exists": "Le numéro de téléphone existe déjà",
     "Invalid year of experience": "Année d'expérience invalide",
     "Invalid daily rate": "Taux journalier invalide",
+    "Date must be in the past": "La date doit être dans le passé",
+    "Expiration date should be in the future": "La date d'expiration doit être dans le futur",
 
     "First name": "Prénom",
     "Last name": "Nom",
@@ -120,6 +122,7 @@
     "Select Work Type": "Sélectionner le type de travail",
     "Start Date*": "Date de début*",
     "End Date*": "Date de fin*",
+    "End Date": "Date de fin",
     "Responsibilities and Achievements": "Responsabilités et réalisations",
     "Location*": "Emplacement*",
     "Location": "Emplacement",
@@ -208,7 +211,7 @@
     "License ID*": "ID de licence*",
     "Issuing Organization*": "Organisation émettrice*",
     "Issue Date*": "Date d'émission*",
-    "Expire Date*": "Date d'expiration*",
+    "Expire Date": "Date d'expiration",
     "License URL": "URL de la licence",
 
     "Welcome": "Bienvenue",
@@ -281,6 +284,8 @@
     "We kindly invite you to continue the assessment section via our web platform": "Nous vous invitons cordialement à continuer la section d'évaluation via notre plateforme web",
     "We kindly invite you to continue the video assessment section via our web platform": "Nous vous invitons cordialement à continuer la section d'évaluation vidéo via notre plateforme web",
     "Optional": "Facultatif",
+
+    "Present": "Présent",
 
     "":""
 

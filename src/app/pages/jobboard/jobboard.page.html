@@ -37,6 +37,7 @@
         [status]="invitation.inviteStatus"
       >
         <div slot="date">
+          <!-- a translation error might arise here -->
           @if (lang == 'en'){
             {{ invitation.createdAt | date: 'MMM d, y, h:mm a' }}
           } @else if (lang == 'fr') {

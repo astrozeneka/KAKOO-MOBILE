@@ -40,6 +40,10 @@ export const displayErrors = (
           displayedError[key] = translate("Invalid year of experience")
         } else if (form.controls[key].errors?.['dailyRate']) {
           displayedError[key] = translate("Invalid daily rate")
+        } else if (form.controls[key].errors?.['pastDate']) {
+          displayedError[key] = translate("Date must be in the past")
+        } else if (form.controls[key].errors?.['expirationDate']) {
+          displayedError[key] = translate("Expiration date should be in the future")
         } else {
           console.warn("Unhandled validation error message " + key)
         }

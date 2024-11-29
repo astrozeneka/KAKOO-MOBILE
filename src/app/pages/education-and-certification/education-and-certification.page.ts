@@ -1,5 +1,5 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, LOCALE_ID, OnInit } from '@angular/core';
+import { CommonModule, DatePipe, registerLocaleData } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonIcon, IonButton } from '@ionic/angular/standalone';
 import { ExperienceCardComponent } from 'src/app/components/experience-card/experience-card.component';
@@ -16,6 +16,10 @@ import { BehaviorSubject, catchError, filter, finalize, Observable, throwError }
 import { CandidateForm } from 'src/app/utils/candidate-form';
 import { catch400Error } from 'src/app/utils/catch400Error';
 import { createDeletePrompt, DeletableEntity } from 'src/app/utils/delete-prompt';
+
+import localeEn from '@angular/common/locales/en';
+import localeFr from '@angular/common/locales/fr';
+import { LDatePipe } from 'src/app/ldate.pipe';
 
 interface UXCandidateEducationEntity extends CandidateEducationEntity, DeletableEntity {}
 /*
@@ -40,7 +44,9 @@ interface UXCandidateCertificateEntity extends CandidateCertificateEntity { // T
   styleUrls: ['./education-and-certification.page.scss'],
   standalone: true,
   imports: [IonButton, IonIcon, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
-    ExperienceCardComponent, SectionHeadingComponent, TopbarComponent, BackButtonComponent, I18nPipeShortened]
+    ExperienceCardComponent, SectionHeadingComponent, TopbarComponent, BackButtonComponent, I18nPipeShortened,
+    LDatePipe
+  ],
 })
 export class EducationAndCertificationPage extends CandidateForm implements OnInit { // CandidateForm is not needed anymore since ContentService manage the data for us already
   form: FormGroup = new FormGroup({})
@@ -51,6 +57,9 @@ export class EducationAndCertificationPage extends CandidateForm implements OnIn
 
   // Submit button status
   buttonDisabled: boolean = true
+
+  // the language
+  lang: "en"|"fr" = "en"
 
   postLoadProcessing(){
     this.candidateEducationEntities = this.candidate.candidateEducationEntities?.map((education: CandidateEducationEntity) => {
@@ -94,10 +103,12 @@ export class EducationAndCertificationPage extends CandidateForm implements OnIn
     private cs:ContentService,
     public router:Router,
     private alertController:AlertController,
+    public translate: TranslateService,
     public t: TranslateService,
     private cdr:ChangeDetectorRef
   ) { 
     super()
+    this.lang = (this.translate.currentLang.includes("fr") ? "fr" : "en") as "en"|"fr"
   }
 
   async ngOnInit() {
@@ -136,6 +147,10 @@ export class EducationAndCertificationPage extends CandidateForm implements OnIn
       .subscribe(()=>{
         this.refreshCandidateData()
       }) */
+
+    // The date language
+    registerLocaleData(localeFr);
+    registerLocaleData(localeEn);
   }
 
   // Move into the parent class later (replaced by a content service), will be deleted later
@@ -254,5 +269,10 @@ export class EducationAndCertificationPage extends CandidateForm implements OnIn
   submit(){
     // Same as skip
     this.router.navigateByUrl('/work-experience')
+  }
+
+  // Experimental for getting localized date
+  getLocalizedDate(date: string){
+    return DatePipe.prototype.transform(date, 'MMM yyyy', undefined, 'fr')
   }
 }

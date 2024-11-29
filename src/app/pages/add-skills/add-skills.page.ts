@@ -108,6 +108,15 @@ export class AddSkillsPage implements OnInit {
       this.cdr.detectChanges();
       console.log(skills)
     })
+
+
+    // Feature for a better feedback management
+    this.form.statusChanges.subscribe((status)=>{
+      if (this.form.invalid) {
+        displayErrors(this.form, this.displayedErrors, (v)=>this.translate.instant(v))
+        this.cdr.detectChanges()
+      }
+    })
   }
 
   private _loadSkillOptions(allowPartial = false): Observable<SkillEntity[]> {

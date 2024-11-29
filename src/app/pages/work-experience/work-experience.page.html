@@ -70,7 +70,12 @@
           {{ entity.location }}
         </div>
         <div slot="footer">
-          {{ entity.startDate | date: 'MMM yyyy' }} - {{ entity.endDate | date: 'MMM yyyy' }}
+          {{ entity.startDate | lDate: 'MMM yyyy': lang }} - 
+          @if (entity.endDate){
+            {{ entity.endDate | lDate: 'MMM yyyy': lang }}
+          } @else {
+            {{ 'Present' |_ }}
+          }
         </div>
       </app-experience-card>
     }

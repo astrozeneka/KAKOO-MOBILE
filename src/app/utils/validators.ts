@@ -46,3 +46,19 @@ export const DailyRateValidator = (control: AbstractControl) => {
     if (value < 0 || value > 10000) return { dailyRate: true }
     return null
 }
+
+export const PastDateValidator = (control: AbstractControl) => {
+    const value = control.value as string
+    if (!value) return null
+    const date = new Date(value)
+    if (date > new Date()) return { pastDate: true }
+    return null
+}
+
+export const ExpirationDateValidator = (control: AbstractControl) => {
+    const value = control.value as string
+    if (!value) return null
+    const date = new Date(value)
+    if (date < new Date()) return { expirationDate: true }
+    return null
+}

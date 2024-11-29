@@ -132,7 +132,7 @@
         ></ion-input> -->
         <app-phone-selector
           placeholder="Enter your phone"
-          label="{{ 'Phone number' |_ }}"
+          label="{{ 'Phone number' |_ }}*"
           variant="outline"
           formControlName="phonefull"
           [split]="true"
@@ -143,54 +143,29 @@
         <!--- Kesako ?? -->
         <app-outline-input
           placeholder="Office assistant course"
-          label="{{ 'Job title' |_ }}"
+          label="{{ 'Job title' |_ }}*"
           formControlName="profile"
           [errorText]="displayedError['profile']"
         ></app-outline-input>
-        <!--<ion-input
-          type="text"
-          placeholder="Office assistant course"
-          fill="outline"
-          label-placement="stacked"
-          label="Job title"
-          
-        ></ion-input>-->
       </div>
       <div class="input-wrapper row">
         <!--- Kesako ?? -->
         <div class="col-6">
           <app-outline-input
             placeholder="5"
-            label="{{ 'Total experience' |_ }}"
+            label="{{ 'Total experience' |_ }}*"
             formControlName="totalExperience"
             [errorText]="displayedError['totalExperience']"
           ></app-outline-input>
-          <!--<ion-input
-            type="text"
-            placeholder="Total experience"
-            fill="outline"
-            label-placement="stacked"
-            label="Experience"
-          ></ion-input>-->
         </div>
         <div class="col-6">
           <app-outline-input
             placeholder="€ 0"
-            label="{{ 'Daily rate (€)' |_ }}"
+            label="{{ 'Daily rate (€)' |_ }}*"
             formControlName="dailyRate"
             [errorText]="displayedError['dailyRate']"
             inputMode="digits"
           ></app-outline-input>
-          <!--<ion-input
-            type="text"
-            label="Daily rate (Euro)"
-            placeholder="€ 0"
-            fill="outline"
-            label-placement="stacked"
-            formControlName="dailyRate"
-            [errorText]="displayedError['dailyRate']"
-            inputMode="digits"
-          ></ion-input>-->
         </div>
       </div>
       <div class="input-wrapper">
@@ -198,7 +173,7 @@
         <!-- ERROR TypeError: Cannot read properties of null (reading 'toLowerCase') -->
         <!-- Need futher evaluation before declaring as a prioritary or not -->
         <app-chip-input
-          label="{{ 'Language' |_ }}"
+          label="{{ 'Language' |_ }}*"
           placeholder="{{ 'Enter your languages' |_ }}"
           [options]="languageOptions"
           [keyAccessor]="languageOptionsKeyAccessor"
@@ -208,7 +183,7 @@
       </div>
       <div class="input-wrapper">
         <app-chip-input
-          label="{{ 'Country' |_ }}"
+          label="{{ 'Country' |_ }}*"
           placeholder="{{ 'Enter your country' |_ }}"
           [options]="countryOptions"
           [keyAccessor]="countryKeyAccessor"
@@ -232,7 +207,7 @@
       </div>
       <div class="input-wrapper">
         <app-chip-input
-          label="{{ 'State' |_ }}"
+          label="{{ 'State' |_ }}*"
           placeholder="{{ 'Enter your state' |_ }}"
           [options]="stateOptions"
           [keyAccessor]="stateKeyAccessor"
@@ -243,7 +218,7 @@
       </div>
       <div class="input-wrapper">
         <app-chip-input
-          label="{{ 'City' |_ }}"
+          label="{{ 'City' |_ }}*"
           placeholder="{{ 'Enter your city' |_ }}"
           [options]="cityOptions"
           [keyAccessor]="cityKeyAccessor"
@@ -254,21 +229,13 @@
       </div>
       <div class="input-wrapper">
         <app-outline-input
-          label="{{ 'Address' |_ }}"
+          label="{{ 'Address' |_ }}*"
           placeholder="{{ 'Enter your address' |_ }}"
           formControlName="address"
           [errorText]="displayedError['address']"
         ></app-outline-input>
       </div>
 
-      <!--<div>
-        <ion-input
-          label="test1"
-          placeholder="Test2 placeholder"
-          [formControl]="testFormControl2"
-          [errorText]="displayedErrorTest2"
-        ></ion-input>
-      </div>-->
 
       <div class="bottom-controls">
         <div class="inner">

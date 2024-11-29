@@ -16,7 +16,7 @@ import { catchError, finalize, throwError } from 'rxjs';
 import { catch400Error } from 'src/app/utils/catch400Error';
 import { createDeletePrompt } from 'src/app/utils/delete-prompt';
 import {AlertController} from "@ionic/angular";
-import { YearValidator } from 'src/app/utils/validators';
+import { ExpirationDateValidator, PastDateValidator, UrlValidator, YearValidator } from 'src/app/utils/validators';
 import { Location } from '@angular/common';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
 import { environment } from 'src/environments/environment';
@@ -40,9 +40,9 @@ export class CertificationFormPage extends EditAddForm<CandidateCertificateEntit
     title: new FormControl('', [Validators.required]),
     licenceId: new FormControl('', []),
     issuingOrganization: new FormControl('', [Validators.required]),
-    issueDate: new FormControl('', [Validators.required]),
-    expireDate: new FormControl('', []),
-    licenceURL: new FormControl('', [])
+    issueDate: new FormControl('', [Validators.required, PastDateValidator]),
+    expireDate: new FormControl('', [ExpirationDateValidator]),
+    licenceURL: new FormControl('', [UrlValidator])
   })
   displayedError:{[key:string]:string|undefined} = {
     /*name: undefined,
@@ -69,8 +69,8 @@ export class CertificationFormPage extends EditAddForm<CandidateCertificateEntit
     return {
       ...ce,
       // The properties below or unused in v2
-      issueDate: new Date(ce.issueDate).toISOString(), // Not yet tested
-      expireDate: new Date(ce.expireDate).toISOString() // Not yet tested
+      issueDate: new Date(ce.issueDate).toISOString(),
+      expireDate: ce.expireDate ? new Date(ce.expireDate).toISOString() : null
     } as CandidateCertificateEntity
   }
 

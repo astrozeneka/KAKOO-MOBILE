@@ -17,9 +17,19 @@ import { TranslateService } from '@ngx-translate/core';
 export class ProfileUtilsService {
 
   // CACHED DATA
-  private mobilityOptionsCache: StoredData<MobilityEntity[]>;
+  public mobilityOptionsCache: StoredData<MobilityEntity[]>;
   private mobilityOptionsSubject = new BehaviorSubject<MobilityEntity[]>([])
   private mobilityOptions$ = this.mobilityOptionsSubject.asObservable()
+
+  // Cached data for employment options
+  public employmentTypeOptionsCache: StoredData<EmploymentType[]>;
+  private employmentTypeOptionsSubject = new BehaviorSubject<EmploymentType[]>([])
+  private employmentTypeOptions$ = this.employmentTypeOptionsSubject.asObservable()
+
+  // Cached data for work type options
+  public workTypeOptionsCache: StoredData<WorkType[]>;
+  private workTypeOptionsSubject = new BehaviorSubject<WorkType[]>([])
+  private workTypeOptions$ = this.workTypeOptionsSubject.asObservable()
 
   // CAUTION, the code below is duplicated
   // UTILITY FUNCTIONS (moved here for better maintainability)
@@ -55,6 +65,8 @@ export class ProfileUtilsService {
     private translate: TranslateService,
   ) { 
     this.mobilityOptionsCache = new StoredData<MobilityEntity[]>('mobilityOptions', storage)
+    this.employmentTypeOptionsCache = new StoredData<EmploymentType[]>('employmentTypeOptions', storage)
+    this.workTypeOptionsCache = new StoredData<WorkType[]>('workTypeOptions', storage)
     this.lang = (this.translate.currentLang.includes("fr") ? "fr" : "en") as "en"|"fr"
   }
 
@@ -75,7 +87,6 @@ export class ProfileUtilsService {
           return throwError(error)  
         }))
         .subscribe((data: MobilityEntity[])=>{
-          console.log(data)
           additionalEventsSubject.next(data)
           this.mobilityOptionsCache.set(data)
         })
@@ -83,6 +94,58 @@ export class ProfileUtilsService {
     let output$ = merge(this.mobilityOptions$, additionalEvents$)
     output$ = output$.pipe(filter((data)=>data!=null))
     return output$ as Observable<MobilityEntity[]>
+  }
+
+  onEmploymentTypeOptions(fromCache=true, fromServer=true): Observable<EmploymentType[]> {
+    let additionalEventsSubject = new BehaviorSubject<EmploymentType[]|null>([])
+    let additionalEvents$ = additionalEventsSubject.asObservable()
+
+    // 1. Fire the cached data
+    if (fromCache) {
+      this.employmentTypeOptionsCache.get().then((data:EmploymentType[]|null)=>{
+        additionalEventsSubject.next(data)
+      })
+    }
+
+    // 2. Fire from the server
+    if (fromServer) {
+      this.cs.get_exp_fullurl(`https://web.kakoo-software.com/kakoo-back-end/api/v1/employment-type`, {})
+        .pipe(catchError(error=>throwError(()=>error)))
+        .subscribe((data: EmploymentType[])=>{
+          additionalEventsSubject.next(data)
+          this.employmentTypeOptionsCache.set(data)
+        })
+    }
+
+    let output$ = merge(this.employmentTypeOptions$, additionalEvents$)
+    output$ = output$.pipe(filter((data)=>data!=null))
+    return output$ as Observable<EmploymentType[]>
+  }
+
+  onWorkTypeOptions(fromCache=true, fromServer=true): Observable<WorkType[]> {
+    let additionalEventsSubject = new BehaviorSubject<WorkType[]|null>([])
+    let additionalEvents$ = additionalEventsSubject.asObservable()
+
+    // 1. Fire the cached data
+    if (fromCache) {
+      this.workTypeOptionsCache.get().then((data:WorkType[]|null)=>{
+        additionalEventsSubject.next(data)
+      })
+    }
+
+    // 2. Fire from the server
+    if (fromServer) {
+      this.cs.get_exp_fullurl(`https://web.kakoo-software.com/kakoo-back-end/api/v1/work-type`, {})
+        .pipe(catchError(error=>throwError(()=>error)))
+        .subscribe((data: WorkType[])=>{
+          additionalEventsSubject.next(data)
+          this.workTypeOptionsCache.set(data)
+        })
+    }
+
+    let output$ = merge(this.workTypeOptions$, additionalEvents$)
+    output$ = output$.pipe(filter((data)=>data!=null))
+    return output$ as Observable<WorkType[]>
   }
 
   private _loadMobilityOptions(){

@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonIcon } from '@ionic/angular/standalone';
 import { TopbarComponent } from 'src/app/components/topbar/topbar.component';
@@ -17,6 +17,9 @@ import { BehaviorSubject, catchError, filter, finalize, Observable, throwError }
 import { catch400Error } from 'src/app/utils/catch400Error';
 import { createDeletePrompt } from 'src/app/utils/delete-prompt';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
+import { LDatePipe } from 'src/app/ldate.pipe';
+import localeEn from '@angular/common/locales/en';
+import localeFr from '@angular/common/locales/fr';
 
 interface UXWorkExperienceEntity extends WorkExperienceEntity {
   deleteIsLoadingSubject: BehaviorSubject<boolean>;
@@ -31,7 +34,7 @@ interface UXWorkExperienceEntity extends WorkExperienceEntity {
   styleUrls: ['./work-experience.page.scss'],
   standalone: true,
   imports: [IonIcon, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, TopbarComponent, BackButtonComponent, IonButton, ExperienceCardComponent,
-    SectionHeadingComponent, I18nPipeShortened, OutlineInputComponent
+    SectionHeadingComponent, I18nPipeShortened, OutlineInputComponent, LDatePipe
   ]
 })
 export class WorkExperiencePage extends CandidateForm implements OnInit { // I don't know the use of CandidateForm (might be deleted in future sprint)
@@ -59,14 +62,19 @@ export class WorkExperiencePage extends CandidateForm implements OnInit { // I d
   // Submit button status
   buttonDisabled: boolean = true
 
+  // the language
+  lang: "en"|"fr" = "en"
+
   constructor(
     private cs:ContentService,
     public router:Router,
     private alertController:AlertController,
     public t: TranslateService,
-    private cdr:ChangeDetectorRef
+    private cdr:ChangeDetectorRef,
+    public translate: TranslateService,
   ) {
     super()
+    this.lang = (this.translate.currentLang.includes("fr") ? "fr" : "en") as "en"|"fr"
   }
 
   async ngOnInit() {
@@ -95,6 +103,11 @@ export class WorkExperiencePage extends CandidateForm implements OnInit { // I d
         this.candidate = extractedData as any;
         this.postLoadProcessing()
       })*/
+    
+    
+    // The date language
+    registerLocaleData(localeFr);
+    registerLocaleData(localeEn);
   }
 
   async deleteWorkExperience(entity: UXWorkExperienceEntity){

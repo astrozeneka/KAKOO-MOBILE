@@ -12,7 +12,7 @@ import { ContentService } from 'src/app/services/content.service';
 import { TranslateService } from '@ngx-translate/core';
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
 import { displayErrors } from 'src/app/utils/display-errors';
-import { catchError, finalize, throwError } from 'rxjs';
+import { catchError, filter, finalize, firstValueFrom, tap, throwError } from 'rxjs';
 import { Candidate, WorkExperienceEntity } from 'src/app/models/Candidate';
 import { catch400Error } from 'src/app/utils/catch400Error';
 import {AlertController} from "@ionic/angular";
@@ -20,6 +20,9 @@ import { createDeletePrompt } from 'src/app/utils/delete-prompt';
 import { Location } from '@angular/common';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
 import { ProfileUtilsService } from 'src/app/services/profile-utils.service';
+import { PastDateValidator } from 'src/app/utils/validators';
+import { EmploymentType } from 'src/app/models/EmploymentType';
+import { WorkType } from 'src/app/models/WorkType';
 
 @Component({
   selector: 'app-work-experience-form',
@@ -37,8 +40,8 @@ export class WorkExperienceFormPage extends EditAddForm<WorkExperienceEntity> im
     description: new FormControl('', [Validators.required]),
     employmentType: new FormControl('', [Validators.required]),
     workType: new FormControl('', [Validators.required]),
-    startDate: new FormControl('', [Validators.required]),
-    endDate: new FormControl('', [Validators.required]),
+    startDate: new FormControl('', [Validators.required, PastDateValidator]),
+    endDate: new FormControl('', []),
     responsibilitiesAndAchievements: new FormControl('', []),
     location: new FormControl('', [Validators.required]),
   })
@@ -55,8 +58,21 @@ export class WorkExperienceFormPage extends EditAddForm<WorkExperienceEntity> im
   }
   protected override propertyAccessor: (c: Candidate) => any[] = (c)=>c.workExperienceEntities
   protected override prepareFormData = (we: WorkExperienceEntity) => {
+
+    // ISSUE. The database store as a "string" value so that the options are object due to translation
+    let employmentStr:string = we.employmentType
+    let employmentType = this.employmentTypeOptions.find((v)=>v.name == employmentStr || v.name_fr == employmentStr)
+    employmentType ??= {id: 0, name: employmentStr, name_fr: employmentStr}
+
+    // ISSUE. The database store as a "string" value so that the options are object due to translation
+    let workStr:string = we.workType
+    let workType = this.workTypeOptions.find((v)=>v.name == workStr || v.name_fr == workStr)
+    workType ??= {id: 0, name: workStr, name_fr: workStr}
+
     return {
       ...we,
+      employmentType,
+      workType,
       // Convert startDate to yyyy-mm-dd
       startDate: we.startDate.split("T")[0],
       endDate: we.endDate?.split("T")[0]
@@ -65,10 +81,17 @@ export class WorkExperienceFormPage extends EditAddForm<WorkExperienceEntity> im
   protected override extractFormData = (we: WorkExperienceEntity) => {
     return {
       ...we,
+      employmentType: we.employmentType.name,
+      workType: we.workType.name,
       startDate: new Date(we.startDate).toISOString(),
       endDate: we.endDate ? new Date(we.endDate).toISOString() : null
     } as WorkExperienceEntity
   }
+
+  // Employment and type options
+  employmentTypeOptions:EmploymentType[] = []
+  workTypeOptions:WorkType[] = []
+
   constructor(
     route: ActivatedRoute,
     translate: TranslateService,
@@ -85,7 +108,25 @@ export class WorkExperienceFormPage extends EditAddForm<WorkExperienceEntity> im
   }
 
   async ngOnInit() {
+
+    // Employment type options (wait for it first)
+    await firstValueFrom(this.pus.onEmploymentTypeOptions(true, true)
+      .pipe(filter((e:any[])=>e.length > 0), tap((data:EmploymentType[])=>{this.employmentTypeOptions = data})))
+
+    // Work type options
+    await firstValueFrom(this.pus.onWorkTypeOptions(true, true)
+      .pipe(filter((e:any[])=>e.length > 0), tap((data:WorkType[])=>{this.workTypeOptions = data})))
+
+    // Initialize the form
     await this.initialize() // From the parent class
+
+    // Feature for a better feedback management
+    this.form.statusChanges.subscribe((status)=>{
+      if (this.form.invalid) {
+        displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
+        this.cdr.detectChanges()
+      }
+    })
   }
 
   override submit(){
