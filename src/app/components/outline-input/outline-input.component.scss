@@ -37,6 +37,10 @@
                 --padding-end: 16px;
             }
 
+            & ion-input[type=text]{
+                display: none;
+            }
+
             & .icon-container{
                 position: absolute;
                 height: var(--height, 56px);
@@ -54,6 +58,7 @@
                     align-items: center;
                     justify-content: center;
                     background: white;
+                    border: 1px solid blue;
                 }
                 z-index: 999;
             }
@@ -108,5 +113,14 @@
     }
     & .icon-container{
         z-index: 998!important;
+    }
+}
+
+// Solving the input tail issue
+.outline-input {
+    &.t-text, &.t-email, &.t-password, &.t-phone, &.t-url{
+        & .icon-container-inner {
+            display: none!important;
+        }
     }
 }

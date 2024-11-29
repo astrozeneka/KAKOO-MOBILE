@@ -190,9 +190,6 @@ export class ChipInputComponent<T> implements ControlValueAccessor, OnInit, Afte
   // 6. The newly added feature
   toggleOptions() {
     this.innerInput?.setFocus();
-    // Put focus on the input
     this.displayedOption = this.options;
-    // Add focus to the input
-    // this.innerFormControl.patchValue('');
   }
 }
