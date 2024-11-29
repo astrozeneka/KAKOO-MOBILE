@@ -21,6 +21,7 @@ import { displayErrors } from 'src/app/utils/display-errors';
 import { Location } from '@angular/common';
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
 import { countryData, countryENByName, countryENDict } from 'src/app/utils/country-data';
+import { YearOfExperienceValidator } from 'src/app/utils/validators';
 
 interface ECountryEntity extends CountryEntity {
   code2: string|null
@@ -50,7 +51,7 @@ export class PersonalInformationPage implements OnInit {
     
     'jobTitle': new FormControl("", []), // replaced by 'profile'
     'profile': new FormControl("", [Validators.required]), // Replace 'jobTitle'
-    'totalExperience': new FormControl("", [Validators.required]), //
+    'totalExperience': new FormControl("", [Validators.required, YearOfExperienceValidator]), //
     'dailyRate': new FormControl("", [Validators.required]), //
     'languageEntities': new FormControl([], [Validators.required, Validators.minLength(1)]),
     

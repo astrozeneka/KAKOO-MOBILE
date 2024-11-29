@@ -36,6 +36,8 @@ export const displayErrors = (
           displayedError[key] = translate("Phone number already exists")
         } else if (form.controls[key].errors?.['atLeastOneRequired']) {
           displayedError[key] = translate("At least one field is required")
+        } else if (form.controls[key].errors?.['yearOfExperience']) {
+          displayedError[key] = translate("Invalid year of experience")
         } else {
           console.warn("Unhandled validation error message " + key)
         }

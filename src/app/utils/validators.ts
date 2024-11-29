@@ -30,3 +30,14 @@ export const AtLeastOneFieldRequiredValidator = (form: AbstractControl) => {
       ? null 
       : { atLeastOneRequired: true };
 }
+
+export const YearOfExperienceValidator = (control: AbstractControl) => {
+    // Should be an integer between 0 and 100
+    console.log(control.value)
+    console.log(parseInt(control.value))
+    if (parseInt(control.value) != control.value) return { yearOfExperience: true }
+    const value = control.value as number
+    if (!value) return null
+    if (value < 0 || value > 100) return { yearOfExperience: true }
+    return null
+}
