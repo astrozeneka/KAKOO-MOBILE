@@ -31,6 +31,12 @@ interface ExtendedDashboardMetrics extends DashboardMetrics {
   noOfMeeting?: number
 }
 
+interface NotificationEntity {
+  text: string
+  chip: number
+  routerLink?: string
+}
+
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.page.html',
@@ -49,6 +55,7 @@ export class DashboardPage extends BottomNavbarTarget implements OnInit {
   dashboardMetrics: ExtendedDashboardMetrics = {} as any
 
   // Notifications (have notifications or not)
+  notifications:NotificationEntity[] = []
 
   constructor(
     router: Router,
@@ -84,7 +91,7 @@ export class DashboardPage extends BottomNavbarTarget implements OnInit {
           ...this.dashboardMetrics,
           ...data
         }
-        console.log(this.dashboardMetrics)
+        this._prepareNotificationData()
       })
 
     // Notification extra data (not loaded from the server)
@@ -104,5 +111,51 @@ export class DashboardPage extends BottomNavbarTarget implements OnInit {
       })
     
   }
+
+  private _prepareNotificationData(){
+    let notifications:NotificationEntity[] = []
+
+    if (this.dashboardMetrics){
+      // Job invitations
+      if (this.dashboardMetrics?.noOfJobInvitation > 0){
+        let _s = this.dashboardMetrics.noOfJobInvitation > 1 ? 's' : ''
+        notifications.push({
+          text: `You got invitation${_s} for Jobs`,
+          routerLink: '/jobboard',
+          chip: this.dashboardMetrics.noOfJobInvitation
+        })
+      }
+      // Assessment invitations
+      if (this.dashboardMetrics?.noOfAssessment > 0){
+        let _s = this.dashboardMetrics.noOfAssessment > 1 ? 's' : ''
+        notifications.push({
+          text: `You got Assessment Request${_s}`,
+          routerLink: '/assessments',
+          chip: this.dashboardMetrics.noOfAssessment
+        })
+      }
+      // Video Assessment invitations
+      if (this.dashboardMetrics?.noOfVideoAssessment){
+        let _s = this.dashboardMetrics.noOfVideoAssessment > 1 ? 's' : ''
+        notifications.push({
+          text: `You got Video Assessment Request${_s}`,
+          routerLink: '/video-assessments',
+          chip: this.dashboardMetrics.noOfVideoAssessment
+        })
+      }
+      // Pending interviews
+      if (this.dashboardMetrics?.noOfInterview > 0){
+        let _s = this.dashboardMetrics.noOfInterview > 1 ? 's' : ''
+        notifications.push({
+          text: `You have Meeting${_s} Scheduled`,
+          routerLink: '/meetings',
+          chip: this.dashboardMetrics.noOfInterview
+        })
+      }
+    }
+    // Can be extended
+    this.notifications = notifications
+  }
+  
 
 }

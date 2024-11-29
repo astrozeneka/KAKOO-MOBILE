@@ -43,9 +43,23 @@
   <!--  -->
   <div class="ion-padding-horizontal">
     <app-section-heading>
-      {{ "You got new notifications" |_ }}
+      @if (notifications.length == 1) {
+        {{ "You got a new notification" |_ }}
+      } @else if (notifications.length > 1) {
+        {{ "You got new notifications" |_ }}
+      } @else if (notifications.length == 0) {
+        {{ "Your notifications will appear here" |_ }}
+      }
     </app-section-heading>
     <div class="button-group">
+      @for (notification of notifications; track $index){
+        <app-button-group-item
+          [chip]="notification.chip"
+        >
+          {{ notification.text |_ }}
+        </app-button-group-item>
+      }
+      <!--
       @if (dashboardMetrics?.noOfJobInvitation ?? 0 > 0) {
         <app-button-group-item 
           [chip]="dashboardMetrics?.noOfJobInvitation ?? 0"
@@ -77,6 +91,7 @@
           {{ "You have Meeting Scheduled" |_ }}
         </app-button-group-item>
       }
+      -->
     </div>
   </div>
 
