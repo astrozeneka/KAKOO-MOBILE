@@ -19,6 +19,7 @@ import { displayErrors } from 'src/app/utils/display-errors';
 import { TranslateService } from '@ngx-translate/core';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
 import { EmailValidator } from 'src/app/utils/validators';
+import { FeedbackService } from 'src/app/services/feedback.service';
 
 @Component({
   selector: 'app-signup',
@@ -67,7 +68,8 @@ export class SignupPage extends AbstractPage implements OnInit{
     private httpClient: HttpClient, // Will be moved to contentService later
     private cs: ContentService,
     private translate: TranslateService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private fs: FeedbackService
   ) { 
     super(
       router
@@ -109,27 +111,34 @@ export class SignupPage extends AbstractPage implements OnInit{
     // The pipe doesn't wotk like this (pipe first), then subscribe
     let data = {
       ...this.form.value,
-      phoneCode: this.form.controls['phonefull'].value[0],
-      phone: this.form.controls['phonefull'].value[1]
+      // phoneCode: this.form.controls['phonefull'].value[0],
+      // phone: this.form.controls['phonefull'].value[1],
+      phoneCode: undefined,
+      phone: undefined
     }
+    console.log(data)
     
     this.cs.post_exp('/api/v1/self-candidate/register', data, {})
       .pipe(catchError((error)=>{
         let message:string = error.error.message
         // If 400
         if (error.status == 400){
-          console.log("Bad Request")
-          console.log(error)
-          
           if (message.includes("Email already exist") || message.includes("L'email existe déjà")){ // TODO the french variant
-            // this.displayedError['email'] = "Email already exists"
             this.form.controls['email'].setErrors({'email_exists': true})
           }
           if (message.includes("Phone already exist") || message.includes("Le téléphone existe déjà")){ // TODO the french variant
-            // this.displayedError['phonefull'] = "Phone already exists"
             this.form.controls['phonefull'].setErrors({'phone_exists': true})  
           }
           displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
+        }
+        // Server error
+        if (error.status == 500){
+          this.fs.registerNow({
+            message: error.error.error,
+            color: "danger",
+            type: "toast",
+            position: "bottom"
+          })
         }
         /*if (status == 'BAD_REQUEST'){
           console.log("Bad Request")

@@ -276,6 +276,11 @@
     "Are you sure to delete your account?" : "Êtes-vous sûr de vouloir supprimer votre compte ?",
     "The account deletion action is irreversible": "L'action de suppression du compte est irréversible",
 
+    "Please continue via our online platform": "Veuillez continuer via notre plateforme en ligne ?",
+    "We kindly invite you to continue the assessment section via our web platform": "Nous vous invitons cordialement à continuer la section d'évaluation via notre plateforme web",
+    "We kindly invite you to continue the video assessment section via our web platform": "Nous vous invitons cordialement à continuer la section d'évaluation vidéo via notre plateforme web",
+    "Optional": "Facultatif",
+
     "":""
 
 }

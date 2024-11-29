@@ -12,10 +12,25 @@ export const environment = {
 
   mFormMode: 'email', // Only 'email' is available
   mFormOptions: [
-    {
+    /*{
       label: 'Ryan +21',
       email: 'ryanrasoarahona3+21@gmail.com',
       password: 'ryanrasoarahona1'
+    },
+    {
+      label: 'Ryan +22',
+      email: 'ryanrasoarahona3+22@gmail.com',
+      password: '123456'
+    },*/
+    {
+      label: 'Ryan +23',
+      email: 'ryanrasoarahona3+23@gmail.com',
+      password: '123456'
+    },
+    {
+      label: 'Ryan +24',
+      email: 'ryanrasoarahona3+24@gmail.com',
+      password: '123456'
     },
     {
       label: 'Antmank',
@@ -27,21 +42,6 @@ export const environment = {
       email: 'supermank@yopmail.com',
       password: '123456'
     },
-    {
-      label: 'Ryan +22',
-      email: 'ryanrasoarahona3+22@gmail.com',
-      password: '123456'
-    },
-    {
-      label: 'Ryan +23',
-      email: 'ryanrasoarahona3+23@gmail.com',
-      password: '123456'
-    },
-    {
-      label: 'Ryan +24',
-      email: 'ryanrasoarahona3+24@gmail.com',
-      password: '123456'
-    }
     /*{
       label: 'Ryan +3',
       email: 'ryanrasoarahona3+3@gmail.com',
