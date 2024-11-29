@@ -35,6 +35,9 @@
     "Date must be in the past": "La date doit être dans le passé",
     "Expiration date should be in the future": "La date d'expiration doit être dans le futur",
 
+    "At least one field is required": "Au moins un champ est requis",
+    "Start date must be before end date": "La date de début doit être avant la date de fin",
+
     "First name": "Prénom",
     "Last name": "Nom",
     "Email": "E-mail",

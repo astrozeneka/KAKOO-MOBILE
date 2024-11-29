@@ -20,7 +20,7 @@ import { createDeletePrompt } from 'src/app/utils/delete-prompt';
 import { Location } from '@angular/common';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
 import { ProfileUtilsService } from 'src/app/services/profile-utils.service';
-import { PastDateValidator } from 'src/app/utils/validators';
+import { PastDateValidator, startEndDateValidator } from 'src/app/utils/validators';
 import { EmploymentType } from 'src/app/models/EmploymentType';
 import { WorkType } from 'src/app/models/WorkType';
 
@@ -44,7 +44,8 @@ export class WorkExperienceFormPage extends EditAddForm<WorkExperienceEntity> im
     endDate: new FormControl('', []),
     responsibilitiesAndAchievements: new FormControl('', []),
     location: new FormControl('', [Validators.required]),
-  })
+  },
+  { validators: startEndDateValidator })
   displayedError:{[key:string]:string|undefined} = {
     companyName: undefined,
     jobTitle: undefined,
@@ -123,23 +124,39 @@ export class WorkExperienceFormPage extends EditAddForm<WorkExperienceEntity> im
     // Feature for a better feedback management
     this.form.statusChanges.subscribe((status)=>{
       if (this.form.invalid) {
-        displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
-        this.cdr.detectChanges()
+        this._displayErrors()
       }
     })
   }
 
+  private _displayErrors(){
+
+    // Manually trigger end-date error in case startEndDate validator have error
+    if (this.form.errors?.['startEndDate']){
+      this.form.controls['endDate'].setErrors({...this.form.controls['endDate'].errors, startEndDate: true}, {emitEvent: false})
+    } else {
+      const {startEndDate, ...otherErrors} = this.form.controls['endDate'].errors || {}
+      this.form.controls['endDate'].setErrors(Object.keys(otherErrors).length ? otherErrors : null, {emitEvent: false})
+    }
+
+    displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
+    
+    this.cdr.detectChanges()
+  }
+
   override submit(){
+
+
     // Mark form as touched
     console.log(this.form.value)
     this.form.markAllAsTouched()
     if (this.form.invalid){
-      displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
-      this.cdr.detectChanges()
+      this._displayErrors()
       return;
     }
     this.formIsLoading = true
 
+    return;
 
     if (this.formMode == 'add'){ // Not yet tested
       let data = [this.extractFormData(this.form.value)]

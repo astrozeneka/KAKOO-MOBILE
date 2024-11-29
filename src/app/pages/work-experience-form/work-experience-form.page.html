@@ -106,7 +106,7 @@
           label-placement="stacked"
           label="{{ 'End Date' |_ }}"
           formControlName="endDate"
-          [errorText]="displayedError['endDate']"
+          [errorText]="[displayedError['endDate']].join('\n')"
         >
           <ion-icon src="/assets/svg/icon-calendar.svg" slot="icon"></ion-icon>
       </app-outline-input>

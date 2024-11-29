@@ -1,5 +1,5 @@
 
-import { AbstractControl } from "@angular/forms"
+import { AbstractControl, FormGroup, ValidationErrors } from "@angular/forms"
 
 export const UrlValidator = (control: AbstractControl) => {
     const value = control.value as string
@@ -60,5 +60,13 @@ export const ExpirationDateValidator = (control: AbstractControl) => {
     if (!value) return null
     const date = new Date(value)
     if (date < new Date()) return { expirationDate: true }
+    return null
+}
+
+export const startEndDateValidator = (group: AbstractControl):ValidationErrors|null => {
+    const startDate = group.get('startDate')?.value
+    const endDate = group.get('endDate')?.value
+    if (!startDate || !endDate) return null
+    if (startDate > endDate) return { startEndDate: true }
     return null
 }

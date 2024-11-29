@@ -8,6 +8,8 @@ export const displayErrors = (
     // The form level validation
     if (form.errors?.['atLeastOneRequired']){
       displayedError['.'] = translate("At least one field is required")
+    } else if (form.errors?.['startEndDate']){
+      displayedError['.'] = translate("Start date must be before end date")
     } else {
       displayedError['.'] = undefined
     }
@@ -44,6 +46,8 @@ export const displayErrors = (
           displayedError[key] = translate("Date must be in the past")
         } else if (form.controls[key].errors?.['expirationDate']) {
           displayedError[key] = translate("Expiration date should be in the future")
+        } else if (form.controls[key].errors?.['startEndDate']) {
+          displayedError[key] = translate("Start date must be before end date")
         } else {
           console.warn("Unhandled validation error message " + key)
         }
