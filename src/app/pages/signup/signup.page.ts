@@ -20,6 +20,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { OutlineInputComponent } from 'src/app/components/outline-input/outline-input.component';
 import { EmailValidator } from 'src/app/utils/validators';
 import { FeedbackService } from 'src/app/services/feedback.service';
+import Intent from 'src/app/capacitor-plugins/intent.plugin';
 
 @Component({
   selector: 'app-signup',
@@ -204,10 +205,20 @@ export class SignupPage extends AbstractPage implements OnInit{
       console.log(error)
       return throwError(error)
     }))
-    .subscribe((res:GoogleAuthorize)=>{
+    .subscribe(async (res:GoogleAuthorize)=>{
       // Open the browser (This doesn't work)
+      console.log("Retrieve the url from backend")
       console.log(res)
-      Browser.open({url: res.url})
+
+      // Option 1: Using the browser plugin
+      /* Browser.open({url: res.url})
+      Browser.addListener('browserPageLoaded', ()=>{
+        console.log(event)
+      })*/
+
+      // Option 2: Using native code
+      let a = await Intent.openBrowser({url: res.url})
+      console.log(a)
     })
   }
 

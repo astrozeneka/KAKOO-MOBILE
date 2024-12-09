@@ -9,6 +9,9 @@ import Foundation
 import Capacitor
 import MessageUI
 
+import SafariServices
+import WebKit
+
 @objc(IntentPlugin)
 public class IntentPlugin: CAPPlugin, CAPBridgedPlugin, MFMailComposeViewControllerDelegate {
   public let identifier = "IntentPlugin"
@@ -16,7 +19,8 @@ public class IntentPlugin: CAPPlugin, CAPBridgedPlugin, MFMailComposeViewControl
   public let pluginMethods: [CAPPluginMethod] = [
     CAPPluginMethod(name:"openMailApp", returnType: CAPPluginReturnPromise),
     CAPPluginMethod(name:"displayShareSheet", returnType: CAPPluginReturnPromise),
-    CAPPluginMethod(name:"getAppVersion", returnType: CAPPluginReturnPromise)
+    CAPPluginMethod(name:"getAppVersion", returnType: CAPPluginReturnPromise),
+    CAPPluginMethod(name:"openBrowser", returnType: CAPPluginReturnPromise)
   ]
   
   override public func load() {
@@ -83,6 +87,39 @@ public class IntentPlugin: CAPPlugin, CAPBridgedPlugin, MFMailComposeViewControl
         call.resolve(["version": appVersion])
     } else {
         call.reject("Unable to fetch app version")
+    }
+  }
+  
+  /**
+      Equivalent to Capacitor/Browser but with more flexible options
+      @deprecated Use Capacitor/Browser instead
+   */
+  @objc func openBrowser(_ call: CAPPluginCall){
+    DispatchQueue.main.async {
+      if let urlString = call.getString("url"), let url = URL(string: urlString) {
+        print("Opening browser using native code")
+        // OPtion 2, using WKWebView
+        /*let webView = WKWebView()
+        // webView.navigationDelegate = self
+        let webViewVC = UIViewController()
+        webViewVC.view = webView
+        webView.load(URLRequest(url: url))
+        
+        webViewVC.modalPresentationStyle = .overFullScreen
+        self.bridge?.viewController?.present(webViewVC, animated: true){
+          call.resolve(["message": "Browser opened successfully"])
+        }*/
+        
+        
+         // Option 1: Using SafariVC
+        let safariVC = SFSafariViewController(url: url)
+        safariVC.modalPresentationStyle = .overFullScreen
+        self.bridge?.viewController?.present(safariVC, animated: true){
+          call.resolve(["message": "Browser opened successfully"])
+        }
+      } else {
+        call.reject("Invalid or missing URL")
+      }
     }
   }
 }

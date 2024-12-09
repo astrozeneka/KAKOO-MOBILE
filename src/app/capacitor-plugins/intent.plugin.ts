@@ -9,13 +9,22 @@ const mockIntentPlugin: IntentPlugin = {
     },
     getAppVersion: async (options: {}) => {
         return {version: 'web-1.0.0'}
+    },
+    openBrowser: async (options: {}) => {
+        return {message: 'Browser opened'}
     }
 }
 
 export interface IntentPlugin {
     openMailApp(options: {}): Promise<{ message:string|null }>,
     displayShareSheet(options: {message: string, intentTitle: string, subject: string}): Promise<{ message:string|null }>
-    getAppVersion(options: {}): Promise<{ version:string|null }>
+    getAppVersion(options: {}): Promise<{ version:string|null }>,
+    openBrowser(options: BrowserOptions): Promise<{ message:string|null }>
+}
+
+// Browser options
+export interface BrowserOptions {
+    url: string
 }
 
 // Loading the plugin
