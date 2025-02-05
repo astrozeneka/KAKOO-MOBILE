@@ -119,9 +119,13 @@
           >
             {{ "Register" |_ }}
           </app-ux-button>
+
         </div>
       </form>
 
+      <!-- to be removed later -->
+      <p style="color: red; font-weight: 800">Device-token: {{ deviceToken }}</p>
+    
       <div class="ion-text-center ion-margin-vertical in-text">
         {{ "Already have an account?" |_ }} <a routerLink="/login" color="primary">{{ "Login" |_ }}</a>
       </div>
@@ -145,18 +149,18 @@
         </div>
       </app-ux-button>
       
-      <!--
+      
       <app-ux-button
         expand="block"
         fill="outline"
         class="login-provider"
         variant="kakoo"
-        routerLink="/connect-linkedin"
+        (click)="signupWithLinkedin()"
       >
         <img src="/assets/svg/linkedin-logo.svg" width="18px"/>
           {{ "Continue with LinkedIn" |_ }}
       </app-ux-button>
-      -->
+      
     </div>
 
     <p class="footer-text ion-text-center">

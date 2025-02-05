@@ -21,6 +21,7 @@ import { OutlineInputComponent } from 'src/app/components/outline-input/outline-
 import { EmailValidator } from 'src/app/utils/validators';
 import { FeedbackService } from 'src/app/services/feedback.service';
 import Intent from 'src/app/capacitor-plugins/intent.plugin';
+import { NotificationService } from 'src/app/notification.service';
 
 @Component({
   selector: 'app-signup',
@@ -64,13 +65,18 @@ export class SignupPage extends AbstractPage implements OnInit{
   // 6. The language
   lang: "en"|"fr" = "en"
 
+  // 7. Device token (will be removed later)
+  deviceToken: string|null = null
+
   constructor(
     private router:Router,
     private httpClient: HttpClient, // Will be moved to contentService later
     private cs: ContentService,
     private translate: TranslateService,
     private cdr: ChangeDetectorRef,
-    private fs: FeedbackService
+    private fs: FeedbackService,
+    private ns: NotificationService,
+    private feedbackService: FeedbackService
   ) { 
     super(
       router
@@ -96,6 +102,12 @@ export class SignupPage extends AbstractPage implements OnInit{
         displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
         this.cdr.detectChanges()
       }
+    })
+
+    // Device token (for testing)
+    this.ns.deviceToken$.subscribe((token)=>{
+      this.deviceToken = token
+      this.cdr.detectChanges()
     })
   }
 
@@ -211,14 +223,14 @@ export class SignupPage extends AbstractPage implements OnInit{
       console.log(res)
 
       // Option 1: Using the browser plugin
-      /* Browser.open({url: res.url})
+      Browser.open({url: res.url})
       Browser.addListener('browserPageLoaded', ()=>{
         console.log(event)
-      })*/
+      })
 
       // Option 2: Using native code
-      let a = await Intent.openBrowser({url: res.url})
-      console.log(a)
+      /*let a = await Intent.openBrowser({url: res.url})
+      console.log(a)*/
     })
   }
 
@@ -234,9 +246,8 @@ export class SignupPage extends AbstractPage implements OnInit{
     .subscribe((res:any)=>{
       // Open the browser
       console.log(res)
-      // Browser.open({url: res.url})
+      Browser.open({url: res.url})
       // Maybe can try to use ngrok first, then talk with them to implement later
     })
   }
-
 }

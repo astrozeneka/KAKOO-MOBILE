@@ -63,6 +63,7 @@ export class FeedbackService {
 
   private async displayFeedback(feedback:Feedback) {
     if(feedback.type == 'toast'){
+      console.log(`Displaying toast ${feedback.message}`)
       let toast = await this.toastController.create({
         message: feedback.message,
         position: feedback.position || 'top',
