@@ -8,7 +8,7 @@ import { BackButtonComponent } from "../../back-button/back-button.component";
 import { phoneFullValidator, PhoneSelectorComponent } from 'src/app/submodules/phone-selector/phone-selector.component';
 import { UxButtonComponent } from 'src/app/submodules/angular-ux-button/standalone/ux-button.component';
 import { HttpClient, HttpResponse } from '@angular/common/http';
-import { catchError, finalize, map, throwError } from 'rxjs';
+import { catchError, finalize, map, switchMap, throwError } from 'rxjs';
 import { ContentService } from 'src/app/services/content.service';
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
 import { Browser } from '@capacitor/browser';
@@ -22,6 +22,7 @@ import { EmailValidator } from 'src/app/utils/validators';
 import { FeedbackService } from 'src/app/services/feedback.service';
 import Intent from 'src/app/capacitor-plugins/intent.plugin';
 import { NotificationService } from 'src/app/notification.service';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-signup',
@@ -104,7 +105,7 @@ export class SignupPage extends AbstractPage implements OnInit{
       }
     })
 
-    // Device token (for testing)
+    // Device token (for testing) // !! DELETE THE CODE BELOW LATER
     this.ns.deviceToken$.subscribe((token)=>{
       this.deviceToken = token
       this.cdr.detectChanges()
@@ -208,8 +209,45 @@ export class SignupPage extends AbstractPage implements OnInit{
   }
 
   signupWithGoogle(){
-    // This need to consult with the team
-    this.googleIsLoading = true
+    if (!this.deviceToken){
+      return
+    }
+
+    // Step 1. Send the device-token to the API
+    console.log("sending device token")
+    console.log("device token is: " + this.deviceToken)
+    console.log(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=antmank@yopmail.com`)
+    this.cs.post_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=antmank@yopmail.com`, {}, {})
+      .pipe(catchError((error)=>{
+        console.log(`Error while sending the device token - ${JSON.stringify(error)}`)
+        return throwError(()=>error)
+      }), switchMap((res)=>{
+        console.log("Device token sent")
+        console.log(res)
+        // Step 2. Request the URL from the api
+        return this.cs.get_exp('/oauth2/authorize/google/v2', {});
+      }), catchError((error)=>{
+        return throwError(()=>error)
+      }))
+      .subscribe(async (res:GoogleAuthorize)=>{
+        // Open the browser (This doesn't work)
+        console.log("Retrieve the url from backend")
+        console.log(res)
+  
+        // Option 1: Using the browser plugin
+        Browser.open({url: res.url})
+        Browser.addListener('browserPageLoaded', ()=>{
+          console.log(event)
+        })
+  
+        // Option 2: Using native code
+        /*let a = await Intent.openBrowser({url: res.url})
+        console.log(a)*/
+      })
+      
+
+    // Step 2. Request the URL from the api
+    /*this.googleIsLoading = true
     console.log("Calling /oauth2/authorize/google/v2")
     // Test to use /authorize/google/v2 Endpoint
     this.cs.get_exp('/oauth2/authorize/google/v2', {})
@@ -230,8 +268,8 @@ export class SignupPage extends AbstractPage implements OnInit{
 
       // Option 2: Using native code
       /*let a = await Intent.openBrowser({url: res.url})
-      console.log(a)*/
-    })
+      console.log(a)*
+    })*/
   }
 
   signupWithLinkedin(){

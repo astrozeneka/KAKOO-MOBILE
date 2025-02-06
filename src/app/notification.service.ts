@@ -57,6 +57,11 @@ export class NotificationService {
       await toast.present()
       */
     })
+
+    await PushNotifications.addListener('pushNotificationReceived', async (notification) => {
+      console.log(`Push notification received: ${JSON.stringify(notification)}`);
+    })
+
     console.log("Calling PushNotifications.register")
     await PushNotifications.register();
   }
