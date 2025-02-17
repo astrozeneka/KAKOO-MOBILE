@@ -251,4 +251,17 @@ export class ProfileUtilsService {
     let overallPercentage = completed / total
     return overallPercentage
   }
+
+  getAppPageUrlAfterLogin(candidate:Candidate):string[]{
+    let percentage = candidate ? this.calculateProfileCompleteness(candidate) : 0
+    // Case 1. No candidate CV
+    if (candidate?.resumeAttachmentEntity == null)
+      return ['/welcome']
+    // Case 2. Uncompleted profile
+    else if (percentage < 1)
+      return ['/welcome']
+    // Case 3. Completed profile
+    else // if (percentage == 1)
+      return ['/dashboard']
+  }
 }

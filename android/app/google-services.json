@@ -1,45 +1,36 @@
 {
   "project_info": {
-    "project_number": "485370928927",
-    "project_id": "kakoo-candidate",
-    "storage_bucket": "kakoo-candidate.firebasestorage.app"
+    "project_number": "1064112145139",
+    "project_id": "kakoo-software-staging",
+    "storage_bucket": "kakoo-software-staging.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:485370928927:android:0bece39bf979c9e2595a2a",
+        "mobilesdk_app_id": "1:1064112145139:android:9eba760680382452da6d86",
         "android_client_info": {
           "package_name": "com.kakoo.mobile"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1064112145139-p652kncr87rglcgumuan5etbo1et25pm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyDB_KQGd45WKZY6pqTH2txLHO2KAPM6L3E"
+          "current_key": "AIzaSyCK1MIGF9EUwaCAPM_HOaDpg3F5tBoixCY"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:485370928927:android:91a588a88f5ba99c595a2a",
-        "android_client_info": {
-          "package_name": "io.ionic.starter"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDB_KQGd45WKZY6pqTH2txLHO2KAPM6L3E"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1064112145139-p652kncr87rglcgumuan5etbo1et25pm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -8,7 +8,7 @@ import { BackButtonComponent } from "../../back-button/back-button.component";
 import { phoneFullValidator, PhoneSelectorComponent } from 'src/app/submodules/phone-selector/phone-selector.component';
 import { UxButtonComponent } from 'src/app/submodules/angular-ux-button/standalone/ux-button.component';
 import { HttpClient, HttpResponse } from '@angular/common/http';
-import { catchError, finalize, map, switchMap, throwError } from 'rxjs';
+import { catchError, combineLatest, filter, finalize, fromEventPattern, map, Observable, Subject, switchMap, take, tap, throwError } from 'rxjs';
 import { ContentService } from 'src/app/services/content.service';
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
 import { Browser } from '@capacitor/browser';
@@ -23,6 +23,11 @@ import { FeedbackService } from 'src/app/services/feedback.service';
 import Intent from 'src/app/capacitor-plugins/intent.plugin';
 import { NotificationService } from 'src/app/notification.service';
 import { environment } from 'src/environments/environment';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { App } from '@capacitor/app';
+import { User } from 'src/app/models/User';
+import { fireSecondOrFirstAfterDelay } from '../login/login.page';
+import { ProfileUtilsService } from 'src/app/services/profile-utils.service';
 
 @Component({
   selector: 'app-signup',
@@ -66,8 +71,18 @@ export class SignupPage extends AbstractPage implements OnInit{
   // 6. The language
   lang: "en"|"fr" = "en"
 
-  // 7. Device token (will be removed later)
+  // 7. Device token (will be removed later) (same as in login.page.ts)
   deviceToken: string|null = null
+
+  // 8. Debug only (notifications)
+  notifications:any[] = []
+
+  // 9. Reference of the listener (used by the social media login)
+  private appStateChangeListener: any;
+  appResumed$: Subject<void> = new Subject<void>()
+
+  // 10. Logging in variable (same principle as in login.page.ts)
+  public loggingInFromSocial:boolean = false
 
   constructor(
     private router:Router,
@@ -77,7 +92,8 @@ export class SignupPage extends AbstractPage implements OnInit{
     private cdr: ChangeDetectorRef,
     private fs: FeedbackService,
     private ns: NotificationService,
-    private feedbackService: FeedbackService
+    private feedbackService: FeedbackService,
+    public pus: ProfileUtilsService
   ) { 
     super(
       router
@@ -110,6 +126,44 @@ export class SignupPage extends AbstractPage implements OnInit{
       this.deviceToken = token
       this.cdr.detectChanges()
     })
+
+    // Debug feature, keep track of a received notifications
+    this.ns.pushNotificationReceived$.subscribe((notification)=>{
+      console.log(`` + JSON.stringify(notification))
+      this.notifications.push(notification)
+      this.cdr.detectChanges()
+    })
+
+    // This will handle some passwordless login (when the user came back to the page)
+    // This doesn't work
+    window.addEventListener('focus', async ev => {
+      console.log("User is back")
+    })
+
+    // Listen for changes in app state
+    this.appStateChangeListener = App.addListener('appStateChange', async (e:any)=>{
+      const state = e.detail || e
+      if (state.isActive === true){
+        this.appResumed$.next()
+      }
+    })
+
+    // Handle login
+    combineLatest([this.cs.userData$, this.cs.candidateData$])
+      // .pipe(fireSecondOrFirstAfterDelay(600)) // What use ???
+      .subscribe(([user, candidate])=>{
+        if (candidate != null && this.loggingInFromSocial && this.router.url.includes('/signup')){
+          // (!) The code below is redundant (should find a way to merge with /login if possible)
+          this.loggingInFromSocial = false
+          let nextPage = this.pus.getAppPageUrlAfterLogin(candidate)
+          this.router.navigate(nextPage)
+        }
+      })
+
+  }
+
+  resetPage(){
+    this.form.reset()
   }
 
   async submit(){
@@ -125,10 +179,10 @@ export class SignupPage extends AbstractPage implements OnInit{
     // The pipe doesn't wotk like this (pipe first), then subscribe
     let data = {
       ...this.form.value,
-      // phoneCode: this.form.controls['phonefull'].value[0],
-      // phone: this.form.controls['phonefull'].value[1],
-      phoneCode: undefined,
-      phone: undefined
+      phoneCode: this.form.controls['phonefull'].value[0],
+      phone: this.form.controls['phonefull'].value[1],
+      // phoneCode: undefined,
+      // phone: undefined
     }
     console.log(data)
     
@@ -168,6 +222,7 @@ export class SignupPage extends AbstractPage implements OnInit{
       }))
       .pipe(finalize(()=>{this.formIsLoading = false}))
       .subscribe((res)=>{
+        this.resetPage()
         this.router.navigate(['/check-your-email'])
       })
     
@@ -208,31 +263,107 @@ export class SignupPage extends AbstractPage implements OnInit{
     }
   }
 
+  /**
+   * For debugging purpose only
+   */
+  async checkToken(){
+    this.cs.get_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/get-jwt-token?deviceToken=${this.deviceToken}`, {})
+      .pipe(catchError((error)=>{
+        console.log(`Error while sending the device token - ${JSON.stringify(error)}`)
+        return throwError(()=>error)
+      }))
+      .subscribe(async (res)=>{
+        console.log(JSON.stringify(res))  
+      })
+  }
+
   signupWithGoogle(){
     if (!this.deviceToken){
       return
     }
+    this.googleIsLoading = true
+    // Alternative 2. sending the device token to the backend using /oauth2/authorize/google/v2 endpoint
+    this.cs.get_exp_fullurl(`${environment.apiEndpoint}/oauth2/authorize/google/v2?deviceToken=${this.deviceToken}`, {})
+      .pipe(
+        catchError((error)=>{
+          console.log(`Error while sending the device token - ${JSON.stringify(error)}`)
+          return throwError(()=>error)
+        }),
+        switchMap((res:GoogleAuthorize)=>{
+          console.log(`Retrieve the url from backend: ${JSON.stringify(res)}`)
+          // Open the browser using browser plugin
+          Browser.open({url: res.url})
+          Browser.addListener('browserPageLoaded', ()=>{
+            console.log(event)
+          })
+          return this.appResumed$.pipe(take(1))
+        }),
+        switchMap((res)=>{
+          return this.cs.get_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/get-jwt-token?deviceToken=${this.deviceToken}`, {})
+        }),
+        finalize(()=>{
+          this.googleIsLoading = false
+          this.cdr.detectChanges()
+        })
+      ).subscribe(async (res:{code:any,type:any,message:string})=>{
+        console.log(`Ok, user is back after logged in`)
+        console.log(`Here is the token ${JSON.stringify(res)}`)
+        let token = res.message
+        if (!token){
+          // Seems not to work due to a bug
+          this.fs.registerNow({
+            message: this.translate.instant("An error occured while logging in"),
+            color: 'danger',
+            type: 'toast',
+            position: 'bottom'
+          })
+        } else {
+          this.loggingInFromSocial = true
+          await this.cs.token.set(`Bearer ${token}`)
+          console.log("Token set")
+          // Reload user data
+          let wait = (ms:number)=>new Promise((resolve)=>setTimeout(resolve, ms))
+          //await wait(1000)
+          this.cs.requestCandidateDataRefresh().then(()=>{
+            this.cs.get_exp('/api/v1/self-candidate/get-user', {})
+            .pipe(catchError((error)=>{
+              console.log(`Error while refreshing the data - ${JSON.stringify(error)}`)
+              return throwError(()=>error)
+            }))
+            .subscribe(async (response: User)=>{
+              console.log(`Response: ${JSON.stringify(response)}`)
+            })
+            console.log("Data refreshed")
+          })
+          
+        }
+        //console.log(JSON.stringify(res))
+        // await this.token.set(response.headers.get('Authorization')!)
+      })
+      
+
+    return
 
     // Step 1. Send the device-token to the API
     console.log("sending device token")
     console.log("device token is: " + this.deviceToken)
-    console.log(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=antmank@yopmail.com`)
-    this.cs.post_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=antmank@yopmail.com`, {}, {})
+    console.log(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=ryanrasoarahona@gmail.com`)
+    this.cs.post_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=ryanrasoarahona@gmail.com`, {}, {})
       .pipe(catchError((error)=>{
         console.log(`Error while sending the device token - ${JSON.stringify(error)}`)
         return throwError(()=>error)
       }), switchMap((res)=>{
         console.log("Device token sent")
-        console.log(res)
+        console.log(JSON.stringify(res))
         // Step 2. Request the URL from the api
-        return this.cs.get_exp('/oauth2/authorize/google/v2', {});
+        return this.cs.get_exp(`/oauth2/authorize/google/v2?deviceToken=${this.deviceToken}`, {});
       }), catchError((error)=>{
         return throwError(()=>error)
       }))
       .subscribe(async (res:GoogleAuthorize)=>{
         // Open the browser (This doesn't work)
         console.log("Retrieve the url from backend")
-        console.log(res)
+        console.log(JSON.stringify(res))
   
         // Option 1: Using the browser plugin
         Browser.open({url: res.url})

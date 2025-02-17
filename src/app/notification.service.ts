@@ -12,6 +12,10 @@ export class NotificationService {
   deviceTokenSubject = new BehaviorSubject<string|null>(null)
   deviceToken$ = this.deviceTokenSubject.asObservable()
 
+  // Observable
+  pushNotificationReceivedSubject = new BehaviorSubject<any>(null)
+  pushNotificationReceived$ = this.pushNotificationReceivedSubject.asObservable()
+
   constructor(
     private fs: FeedbackService,
     private toastController: ToastController
@@ -59,10 +63,15 @@ export class NotificationService {
     })
 
     await PushNotifications.addListener('pushNotificationReceived', async (notification) => {
+      this.pushNotificationReceivedSubject.next(notification)
       console.log(`Push notification received: ${JSON.stringify(notification)}`);
     })
 
     console.log("Calling PushNotifications.register")
     await PushNotifications.register();
+  }
+
+  async getDeliveredNotifications(){
+    return await PushNotifications.getDeliveredNotifications()
   }
 }

@@ -14,7 +14,7 @@ import { DevDebugButtonComponent } from "../../dev-prod-components/debug-button/
 import { environment } from 'src/environments/environment';
 import { ProdDebugButtonComponent } from 'src/app/dev-prod-components/debug-button/prod-debug-button/prod-debug-button.component';
 import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/http';
-import { catchError, combineLatest, debounce, debounceTime, filter, finalize, map, Observable, of, switchMap, takeUntil, tap, throwError, timer } from 'rxjs';
+import { catchError, combineLatest, debounce, debounceTime, filter, finalize, map, Observable, of, Subject, switchMap, take, takeUntil, tap, throwError, timer } from 'rxjs';
 // Icon icon alert-circle-outline from ionicons
 import { alertCircleOutline } from 'ionicons/icons';
 import { UxButtonComponent } from 'src/app/submodules/angular-ux-button/standalone/ux-button.component';
@@ -28,6 +28,10 @@ import { Feedback, FeedbackService } from 'src/app/services/feedback.service';
 import { Candidate } from 'src/app/models/Candidate';
 import { ProfileDataService } from 'src/app/services/profile-data.service';
 import { ProfileUtilsService } from 'src/app/services/profile-utils.service';
+import { GoogleAuthorize } from 'src/app/models/GoogleAuthorize';
+import { Browser } from '@capacitor/browser';
+import { NotificationService } from 'src/app/notification.service';
+import { App } from '@capacitor/app';
 
 export function fireSecondOrFirstAfterDelay<T>(delay: number) {
   return (source: Observable<T>) =>
@@ -120,6 +124,15 @@ export class LoginPage extends AbstractPage implements OnInit {
   // 8. Check if the user is amidst a login process
   loggingIn: boolean = false
 
+  // Device token (same as in signup.page.ts)
+  deviceToken: string|null = null
+
+  // 9. Social login
+  appStateChangeListener: any;
+  appResumed$: Subject<void> = new Subject<void>()
+  googleIsLoading: boolean = false
+  public loggingInFromSocial:boolean = false
+
   constructor(
     private router:Router,
     private cs: ContentService,
@@ -129,7 +142,8 @@ export class LoginPage extends AbstractPage implements OnInit {
     private route: ActivatedRoute,
     private fs: FeedbackService,
     private pds: ProfileDataService,
-    public pus: ProfileUtilsService
+    public pus: ProfileUtilsService,
+    private ns: NotificationService
   ) {
     super(
       router
@@ -190,22 +204,10 @@ export class LoginPage extends AbstractPage implements OnInit {
     combineLatest([this.cs.userData$, this.cs.candidateData$])
       .pipe(fireSecondOrFirstAfterDelay(600))
       .subscribe(([user, candidate])=>{
-        if (candidate != null && this.loggingIn){
-          let percentage = candidate ? this.pus.calculateProfileCompleteness(candidate!) : 0
+        if (candidate != null && (this.loggingIn || this.loggingInFromSocial) && this.router.url.includes('/login')){
           this.loggingIn = false
-          // Case 1. No candidate CV
-          if (candidate?.resumeAttachmentEntity == null){
-            this.router.navigate(['/welcome'])
-          }
-          // Case 2. Uncompleted profile
-          else if (percentage < 1){
-            this.router.navigate(['/welcome'])
-          }
-          // Case 3. Completed profile
-          else if (percentage == 1){
-            this.router.navigate(['/dashboard'])
-          }
-          
+          let nextPage = this.pus.getAppPageUrlAfterLogin(candidate)
+          this.router.navigate(nextPage)
         }
       })
     /*combineLatest([this.cs.userData$, this.cs.candidateData$])
@@ -218,7 +220,20 @@ export class LoginPage extends AbstractPage implements OnInit {
         }
       })*/
 
-    
+    // Listen for changes in app state
+
+    this.appStateChangeListener = App.addListener('appStateChange', async (e:any)=>{
+      const state = e.detail || e
+      if (state.isActive === true){
+        this.appResumed$.next()
+      }
+    })
+
+    // Device token (for testing) // !! DELETE THE CODE BELOW LATER
+    this.ns.deviceToken$.subscribe((token)=>{
+      this.deviceToken = token
+      this.cdr.detectChanges()
+    })
   }
 
   async requestLogin() {
@@ -292,4 +307,74 @@ export class LoginPage extends AbstractPage implements OnInit {
 
   // Ionicons
   alertCircleOutline = alertCircleOutline;
+
+  // 9. Social login (the code is the same as in signup, should be refactored)
+
+  signupWithGoogle(){
+    if (!this.deviceToken){
+      return
+    }
+    this.googleIsLoading = true
+    // Alternative 2. sending the device token to the backend using /oauth2/authorize/google/v2 endpoint
+    this.cs.get_exp_fullurl(`${environment.apiEndpoint}/oauth2/authorize/google/v2?deviceToken=${this.deviceToken}`, {})
+      .pipe(
+        catchError((error)=>{
+          console.log(`Error while sending the device token - ${JSON.stringify(error)}`)
+          return throwError(()=>error)
+        }),
+        switchMap((res:GoogleAuthorize)=>{
+          console.log(`Retrieve the url from backend: ${JSON.stringify(res)}`)
+          // Open the browser using browser plugin
+          Browser.open({url: res.url})
+          Browser.addListener('browserPageLoaded', ()=>{
+            console.log(event)
+          })
+          return this.appResumed$.pipe(take(1))
+        }),
+        switchMap((res)=>{
+          return this.cs.get_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/get-jwt-token?deviceToken=${this.deviceToken}`, {})
+        }),
+        finalize(()=>{
+          this.googleIsLoading = false
+          this.cdr.detectChanges()
+        })
+      ).subscribe(async (res:{code:any,type:any,message:string})=>{
+        console.log(`Ok, user is back after logged in`)
+        console.log(`Here is the token ${JSON.stringify(res)}`)
+        let token = res.message
+        if (!token){
+          // Seems not to work due to a bug
+          this.fs.registerNow({
+            message: this.translate.instant("An error occured while logging in"),
+            color: 'danger',
+            type: 'toast',
+            position: 'bottom'
+          })
+        } else {
+          this.loggingInFromSocial = true
+          await this.cs.token.set(`Bearer ${token}`)
+          console.log("Token set")
+          // Reload user data
+          let wait = (ms:number)=>new Promise((resolve)=>setTimeout(resolve, ms))
+          //await wait(1000)
+          this.cs.requestCandidateDataRefresh().then(()=>{
+            this.cs.get_exp('/api/v1/self-candidate/get-user', {})
+            .pipe(catchError((error)=>{
+              console.log(`Error while refreshing the data - ${JSON.stringify(error)}`)
+              return throwError(()=>error)
+            }))
+            .subscribe(async (response: User)=>{
+              console.log(`Response: ${JSON.stringify(response)}`)
+            })
+            console.log("Data refreshed")
+          })
+          
+        }
+        //console.log(JSON.stringify(res))
+        // await this.token.set(response.headers.get('Authorization')!)
+      })
+      
+
+    return
+  }
 }

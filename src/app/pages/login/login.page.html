@@ -87,13 +87,28 @@
 
       <!-- todo for later, should use a class for this font-size:12px; -->
 
-      <!--
+      
       <div class="ion-text-center ion-margin-vertical separate-or" style="font-size: 12px">
         <div class="line"></div>
         <span>{{ "Or" |_ }}</span>
         <div class="line"></div>
       </div>
-      <ion-button
+
+      
+      <app-ux-button
+        expand="block"
+        class="login-provider"
+        [loading]="googleIsLoading || loggingInFromSocial"
+        variant="kakoo"
+        (click)="signupWithGoogle()"
+      >
+        <div class="inner">
+          <img src="/assets/svg/google-logo.svg" width="18px"/>
+          {{ "Continue with Google" |_ }}
+        </div>
+      </app-ux-button>
+
+      <!-- <ion-button
         expand="block"
         fill="outline"
         class="login-provider"

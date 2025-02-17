@@ -123,9 +123,18 @@
         </div>
       </form>
 
-      <!-- to be removed later -->
-      <p style="color: red; font-weight: 800">Device-token: {{ deviceToken }}</p>
+      <!-- For debugging only -->
+      <!-- <p style="color: red; font-weight: 800">Device-token: {{ deviceToken }}</p> -->
+      <!--<div style="color: rgb(17, 0, 255); font-weight: 800">
+        @for (notification of notifications; track $index) {
+          <p>{{ notification | json }}</p>
+        }
+      </div>-->
     
+      <div>
+        <!--<ion-button (click)="checkToken()" color="primary">Fetch token</ion-button>-->
+        <!--<ion-button (click)="resetPage()" color="primary">Reset page</ion-button>-->
+      </div>
       <div class="ion-text-center ion-margin-vertical in-text">
         {{ "Already have an account?" |_ }} <a routerLink="/login" color="primary">{{ "Login" |_ }}</a>
       </div>
@@ -139,7 +148,7 @@
       <app-ux-button
         expand="block"
         class="login-provider"
-        [loading]="googleIsLoading"
+        [loading]="googleIsLoading || loggingInFromSocial"
         variant="kakoo"
         (click)="signupWithGoogle()"
       >
