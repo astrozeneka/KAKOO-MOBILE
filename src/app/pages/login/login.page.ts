@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonHeader, IonBackButton, IonTitle, IonToolbar, IonItem, IonLabel, IonInput, IonButton, IonIcon } from '@ionic/angular/standalone';
+import { IonContent, IonHeader, IonBackButton, IonTitle, IonToolbar, IonItem, IonLabel, IonInput, IonButton, IonIcon, ToastController } from '@ionic/angular/standalone';
 import { ActivatedRoute, NavigationEnd, Router, RouterModule } from '@angular/router';
 import { AbstractPage } from 'src/app/abstract-page';
 import { UXForm } from 'src/app/utils/ux-form';
@@ -131,7 +131,7 @@ export class LoginPage extends AbstractPage implements OnInit {
   appStateChangeListener: any;
   appResumed$: Subject<void> = new Subject<void>()
   googleIsLoading: boolean = false
-  public loggingInFromSocial:boolean = false
+  public loggingInFromGoogle:boolean = false
 
   constructor(
     private router:Router,
@@ -143,7 +143,8 @@ export class LoginPage extends AbstractPage implements OnInit {
     private fs: FeedbackService,
     private pds: ProfileDataService,
     public pus: ProfileUtilsService,
-    private ns: NotificationService
+    private ns: NotificationService,
+    private toastController: ToastController
   ) {
     super(
       router
@@ -204,10 +205,11 @@ export class LoginPage extends AbstractPage implements OnInit {
     combineLatest([this.cs.userData$, this.cs.candidateData$])
       .pipe(fireSecondOrFirstAfterDelay(600))
       .subscribe(([user, candidate])=>{
-        if (candidate != null && (this.loggingIn || this.loggingInFromSocial) && this.router.url.includes('/login')){
+        if (candidate != null && (this.loggingIn || this.loggingInFromGoogle) && this.router.url.includes('/login')){
           this.loggingIn = false
           let nextPage = this.pus.getAppPageUrlAfterLogin(candidate)
           this.router.navigate(nextPage)
+          this.loggingInFromGoogle = false
         }
       })
     /*combineLatest([this.cs.userData$, this.cs.candidateData$])
@@ -309,7 +311,6 @@ export class LoginPage extends AbstractPage implements OnInit {
   alertCircleOutline = alertCircleOutline;
 
   // 9. Social login (the code is the same as in signup, should be refactored)
-
   signupWithGoogle(){
     if (!this.deviceToken){
       return
@@ -334,6 +335,16 @@ export class LoginPage extends AbstractPage implements OnInit {
         switchMap((res)=>{
           return this.cs.get_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/get-jwt-token?deviceToken=${this.deviceToken}`, {})
         }),
+        catchError((err)=>{
+          this.fs.registerNow({
+            message: this.translate.instant("Login process has been aborted"),
+            color: "danger",
+            type: "toast",
+            position: "bottom"
+          })
+          console.log(`Exception occurs when the user is trying to exchange token, the login process is probably aborted`)
+          return throwError(()=>err)
+        }),
         finalize(()=>{
           this.googleIsLoading = false
           this.cdr.detectChanges()
@@ -351,11 +362,9 @@ export class LoginPage extends AbstractPage implements OnInit {
             position: 'bottom'
           })
         } else {
-          this.loggingInFromSocial = true
+          this.loggingInFromGoogle = true
           await this.cs.token.set(`Bearer ${token}`)
           console.log("Token set")
-          // Reload user data
-          let wait = (ms:number)=>new Promise((resolve)=>setTimeout(resolve, ms))
           //await wait(1000)
           this.cs.requestCandidateDataRefresh().then(()=>{
             this.cs.get_exp('/api/v1/self-candidate/get-user', {})
@@ -376,5 +385,25 @@ export class LoginPage extends AbstractPage implements OnInit {
       
 
     return
+  }
+
+  /**
+   * To be deleted later
+   */
+  async testFeedback(){
+    await this.fs.registerNow({
+      message: "Test",
+      color: "danger",
+      type: "toast",
+      position: "bottom"
+    })
+    /*let toast = await this.toastController.create({
+      message: "Hello world from toast",
+      position: "bottom",
+      color: "danger",
+      duration: 2000,
+      positionAnchor: undefined
+    })
+    await toast.present()*/
   }
 }

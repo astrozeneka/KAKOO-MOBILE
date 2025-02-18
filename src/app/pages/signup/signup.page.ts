@@ -82,7 +82,7 @@ export class SignupPage extends AbstractPage implements OnInit{
   appResumed$: Subject<void> = new Subject<void>()
 
   // 10. Logging in variable (same principle as in login.page.ts)
-  public loggingInFromSocial:boolean = false
+  public loggingInFromGoogle:boolean = false
 
   constructor(
     private router:Router,
@@ -152,9 +152,9 @@ export class SignupPage extends AbstractPage implements OnInit{
     combineLatest([this.cs.userData$, this.cs.candidateData$])
       // .pipe(fireSecondOrFirstAfterDelay(600)) // What use ???
       .subscribe(([user, candidate])=>{
-        if (candidate != null && this.loggingInFromSocial && this.router.url.includes('/signup')){
+        if (candidate != null && this.loggingInFromGoogle && this.router.url.includes('/signup')){
           // (!) The code below is redundant (should find a way to merge with /login if possible)
-          this.loggingInFromSocial = false
+          this.loggingInFromGoogle = false
           let nextPage = this.pus.getAppPageUrlAfterLogin(candidate)
           this.router.navigate(nextPage)
         }
@@ -290,7 +290,6 @@ export class SignupPage extends AbstractPage implements OnInit{
           return throwError(()=>error)
         }),
         switchMap((res:GoogleAuthorize)=>{
-          console.log(`Retrieve the url from backend: ${JSON.stringify(res)}`)
           // Open the browser using browser plugin
           Browser.open({url: res.url})
           Browser.addListener('browserPageLoaded', ()=>{
@@ -306,8 +305,6 @@ export class SignupPage extends AbstractPage implements OnInit{
           this.cdr.detectChanges()
         })
       ).subscribe(async (res:{code:any,type:any,message:string})=>{
-        console.log(`Ok, user is back after logged in`)
-        console.log(`Here is the token ${JSON.stringify(res)}`)
         let token = res.message
         if (!token){
           // Seems not to work due to a bug
@@ -318,12 +315,8 @@ export class SignupPage extends AbstractPage implements OnInit{
             position: 'bottom'
           })
         } else {
-          this.loggingInFromSocial = true
+          this.loggingInFromGoogle = true
           await this.cs.token.set(`Bearer ${token}`)
-          console.log("Token set")
-          // Reload user data
-          let wait = (ms:number)=>new Promise((resolve)=>setTimeout(resolve, ms))
-          //await wait(1000)
           this.cs.requestCandidateDataRefresh().then(()=>{
             this.cs.get_exp('/api/v1/self-candidate/get-user', {})
             .pipe(catchError((error)=>{
@@ -340,67 +333,6 @@ export class SignupPage extends AbstractPage implements OnInit{
         //console.log(JSON.stringify(res))
         // await this.token.set(response.headers.get('Authorization')!)
       })
-      
-
-    return
-
-    // Step 1. Send the device-token to the API
-    console.log("sending device token")
-    console.log("device token is: " + this.deviceToken)
-    console.log(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=ryanrasoarahona@gmail.com`)
-    this.cs.post_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/save-device-token?deviceToken=${this.deviceToken}&email=ryanrasoarahona@gmail.com`, {}, {})
-      .pipe(catchError((error)=>{
-        console.log(`Error while sending the device token - ${JSON.stringify(error)}`)
-        return throwError(()=>error)
-      }), switchMap((res)=>{
-        console.log("Device token sent")
-        console.log(JSON.stringify(res))
-        // Step 2. Request the URL from the api
-        return this.cs.get_exp(`/oauth2/authorize/google/v2?deviceToken=${this.deviceToken}`, {});
-      }), catchError((error)=>{
-        return throwError(()=>error)
-      }))
-      .subscribe(async (res:GoogleAuthorize)=>{
-        // Open the browser (This doesn't work)
-        console.log("Retrieve the url from backend")
-        console.log(JSON.stringify(res))
-  
-        // Option 1: Using the browser plugin
-        Browser.open({url: res.url})
-        Browser.addListener('browserPageLoaded', ()=>{
-          console.log(event)
-        })
-  
-        // Option 2: Using native code
-        /*let a = await Intent.openBrowser({url: res.url})
-        console.log(a)*/
-      })
-      
-
-    // Step 2. Request the URL from the api
-    /*this.googleIsLoading = true
-    console.log("Calling /oauth2/authorize/google/v2")
-    // Test to use /authorize/google/v2 Endpoint
-    this.cs.get_exp('/oauth2/authorize/google/v2', {})
-    .pipe(catchError((error)=>{
-      console.log(error)
-      return throwError(error)
-    }))
-    .subscribe(async (res:GoogleAuthorize)=>{
-      // Open the browser (This doesn't work)
-      console.log("Retrieve the url from backend")
-      console.log(res)
-
-      // Option 1: Using the browser plugin
-      Browser.open({url: res.url})
-      Browser.addListener('browserPageLoaded', ()=>{
-        console.log(event)
-      })
-
-      // Option 2: Using native code
-      /*let a = await Intent.openBrowser({url: res.url})
-      console.log(a)*
-    })*/
   }
 
   signupWithLinkedin(){

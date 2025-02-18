@@ -94,11 +94,10 @@
         <div class="line"></div>
       </div>
 
-      
       <app-ux-button
         expand="block"
         class="login-provider"
-        [loading]="googleIsLoading || loggingInFromSocial"
+        [loading]="googleIsLoading || loggingInFromGoogle"
         variant="kakoo"
         (click)="signupWithGoogle()"
       >
