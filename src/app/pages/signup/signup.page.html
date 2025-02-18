@@ -130,7 +130,8 @@
           <p>{{ notification | json }}</p>
         }
       </div>-->
-    
+      <!--<ion-button (click)="testFeedbackService()">Test FS</ion-button>
+      <ion-button (click)="testToast()">Test ionic toast</ion-button>-->
       <div>
         <!--<ion-button (click)="checkToken()" color="primary">Fetch token</ion-button>-->
         <!--<ion-button (click)="resetPage()" color="primary">Reset page</ion-button>-->
@@ -148,7 +149,7 @@
       <app-ux-button
         expand="block"
         class="login-provider"
-        [loading]="googleIsLoading || loggingInFromSocial"
+        [loading]="googleIsLoading || loggingInFromGoogle"
         variant="kakoo"
         (click)="signupWithGoogle()"
       >

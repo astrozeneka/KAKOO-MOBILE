@@ -32,6 +32,7 @@ import { GoogleAuthorize } from 'src/app/models/GoogleAuthorize';
 import { Browser } from '@capacitor/browser';
 import { NotificationService } from 'src/app/notification.service';
 import { App } from '@capacitor/app';
+import { SocialLoginService } from 'src/app/social-login.service';
 
 export function fireSecondOrFirstAfterDelay<T>(delay: number) {
   return (source: Observable<T>) =>
@@ -144,7 +145,8 @@ export class LoginPage extends AbstractPage implements OnInit {
     private pds: ProfileDataService,
     public pus: ProfileUtilsService,
     private ns: NotificationService,
-    private toastController: ToastController
+    private toastController: ToastController,
+    private sls: SocialLoginService
   ) {
     super(
       router
@@ -280,6 +282,7 @@ export class LoginPage extends AbstractPage implements OnInit {
             this.cs.requestCandidateDataRefresh()
           }, 200)
         })
+        this.form.reset()
         /*this.cs.get_exp('/api/v1/self-candidate/get-user', {}) 
           .subscribe(async (response: User)=>{
 
@@ -316,7 +319,52 @@ export class LoginPage extends AbstractPage implements OnInit {
       return
     }
     this.googleIsLoading = true
-    // Alternative 2. sending the device token to the backend using /oauth2/authorize/google/v2 endpoint
+    this.sls.loginWithGoogle(this.deviceToken)
+      .pipe(
+        switchMap((res:GoogleAuthorize)=>{
+          return this.appResumed$.pipe(take(1))
+        }),
+        switchMap((res)=>{
+          return this.cs.get_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/get-jwt-token?deviceToken=${this.deviceToken}`, {})
+        }),
+        this.sls.handleAbortedAttempt(),
+        finalize(()=>{
+          this.googleIsLoading = false
+          this.cdr.detectChanges()
+        })
+      ).subscribe(async (res:any)=>{
+        console.log(`Ok, user is back after logged in`)
+        console.log(`Here is the token ${JSON.stringify(res)}`)
+        let token = res.message
+        if (!token){
+          // Seems not to work due to a bug
+          this.fs.registerNow({
+            message: this.translate.instant("An error occured while logging in"),
+            color: 'danger',
+            type: 'toast',
+            position: 'bottom'
+          })
+        } else {
+          this.loggingInFromGoogle = true
+          await this.cs.token.set(`Bearer ${token}`)
+          console.log("Token set")
+          //await wait(1000)
+          this.cs.requestCandidateDataRefresh().then(()=>{
+            this.cs.get_exp('/api/v1/self-candidate/get-user', {})
+            .pipe(catchError((error)=>{
+              console.log(`Error while refreshing the data - ${JSON.stringify(error)}`)
+              return throwError(()=>error)
+            }))
+            .subscribe(async (response: User)=>{
+              console.log(`Response: ${JSON.stringify(response)}`)
+            })
+            console.log("Data refreshed")
+          })
+          
+        }
+      })
+
+    /*
     this.cs.get_exp_fullurl(`${environment.apiEndpoint}/oauth2/authorize/google/v2?deviceToken=${this.deviceToken}`, {})
       .pipe(
         catchError((error)=>{
@@ -381,7 +429,7 @@ export class LoginPage extends AbstractPage implements OnInit {
         }
         //console.log(JSON.stringify(res))
         // await this.token.set(response.headers.get('Authorization')!)
-      })
+      })*/
       
 
     return
@@ -390,20 +438,23 @@ export class LoginPage extends AbstractPage implements OnInit {
   /**
    * To be deleted later
    */
-  async testFeedback(){
+  async testFeedbackService(){
     await this.fs.registerNow({
       message: "Test",
       color: "danger",
       type: "toast",
       position: "bottom"
     })
-    /*let toast = await this.toastController.create({
+  }
+
+  async testToast(){
+    let toast = await this.toastController.create({
       message: "Hello world from toast",
       position: "bottom",
       color: "danger",
       duration: 2000,
       positionAnchor: undefined
     })
-    await toast.present()*/
+    await toast.present()
   }
 }

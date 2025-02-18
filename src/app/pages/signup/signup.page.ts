@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonIcon, IonInput, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
+import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonIcon, IonInput, IonSelect, IonSelectOption, ToastController } from '@ionic/angular/standalone';
 import { AbstractPage } from 'src/app/abstract-page';
 import { Router, RouterModule } from '@angular/router';
 import { BackButtonComponent } from "../../back-button/back-button.component";
@@ -28,6 +28,7 @@ import { App } from '@capacitor/app';
 import { User } from 'src/app/models/User';
 import { fireSecondOrFirstAfterDelay } from '../login/login.page';
 import { ProfileUtilsService } from 'src/app/services/profile-utils.service';
+import { SocialLoginService } from 'src/app/social-login.service';
 
 @Component({
   selector: 'app-signup',
@@ -93,7 +94,9 @@ export class SignupPage extends AbstractPage implements OnInit{
     private fs: FeedbackService,
     private ns: NotificationService,
     private feedbackService: FeedbackService,
-    public pus: ProfileUtilsService
+    public pus: ProfileUtilsService,
+    private sls: SocialLoginService,
+    private toastController: ToastController
   ) { 
     super(
       router
@@ -282,6 +285,59 @@ export class SignupPage extends AbstractPage implements OnInit{
       return
     }
     this.googleIsLoading = true
+    this.sls.loginWithGoogle(this.deviceToken)
+      .pipe(
+        switchMap((res:GoogleAuthorize)=>{
+          return this.appResumed$.pipe(take(1))
+        }),
+        switchMap((res)=>{
+          return this.cs.get_exp_fullurl(`${environment.apiEndpoint}/api/v1/fcm/get-jwt-token?deviceToken=${this.deviceToken}`, {})
+        }),
+        //this.sls.handleAbortedAttempt(),
+        catchError((err)=>{
+          console.log(`Exception occurs when the user is trying to exchange token, the login process is probably aborted`)
+          console.log(JSON.stringify(err))
+          // Display toast using ToastController
+          this.fs.registerNow({
+            message: this.translate.instant("Login process has been aborted"),
+            color: "danger",
+            type: "toast",
+            position: "bottom"
+          })
+          return throwError(()=>err)
+        }),
+        finalize(()=>{
+          this.googleIsLoading = false
+          this.cdr.detectChanges()
+        })
+      ).subscribe(async (res:any)=>{
+          let token = res.message
+          if (!token){
+            // Seems not to work due to a bug
+            this.fs.registerNow({
+              message: this.translate.instant("An error occured while logging in"),
+              color: 'danger',
+              type: 'toast',
+              position: 'bottom'
+            })
+          } else {
+            this.loggingInFromGoogle = true
+            await this.cs.token.set(`Bearer ${token}`)
+            this.cs.requestCandidateDataRefresh().then(()=>{
+              this.cs.get_exp('/api/v1/self-candidate/get-user', {})
+              .pipe(catchError((error)=>{
+                console.log(`Error while refreshing the data - ${JSON.stringify(error)}`)
+                return throwError(()=>error)
+              }))
+              .subscribe(async (response: User)=>{
+                console.log(`Response: ${JSON.stringify(response)}`)
+              })
+              console.log("Data refreshed")
+            })
+            
+          }
+        })
+    /*
     // Alternative 2. sending the device token to the backend using /oauth2/authorize/google/v2 endpoint
     this.cs.get_exp_fullurl(`${environment.apiEndpoint}/oauth2/authorize/google/v2?deviceToken=${this.deviceToken}`, {})
       .pipe(
@@ -332,7 +388,7 @@ export class SignupPage extends AbstractPage implements OnInit{
         }
         //console.log(JSON.stringify(res))
         // await this.token.set(response.headers.get('Authorization')!)
-      })
+      })*/
   }
 
   signupWithLinkedin(){
@@ -350,5 +406,28 @@ export class SignupPage extends AbstractPage implements OnInit{
       Browser.open({url: res.url})
       // Maybe can try to use ngrok first, then talk with them to implement later
     })
+  }
+
+  /**
+   * To be deleted later
+   */
+  async testFeedbackService(){
+    await this.fs.registerNow({
+      message: "Test",
+      color: "danger",
+      type: "toast",
+      position: "bottom"
+    })
+  }
+
+  async testToast(){
+    let toast = await this.toastController.create({
+      message: "Hello world from toast",
+      position: "bottom",
+      color: "danger",
+      duration: 2000,
+      positionAnchor: undefined
+    })
+    await toast.present()
   }
 }
