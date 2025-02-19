@@ -8,8 +8,8 @@ import { ChipInputComponent } from 'src/app/components/chip-input/chip-input.com
 import { UxButtonComponent } from 'src/app/submodules/angular-ux-button/standalone/ux-button.component';
 import { Candidate, MobilityEntity } from 'src/app/models/Candidate';
 import { ContentService } from 'src/app/services/content.service';
-import { catchError, combineLatest, finalize, Observable, throwError } from 'rxjs';
-import { ActivatedRoute, Router } from '@angular/router';
+import { catchError, combineLatest, filter, finalize, Observable, throwError } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { EmploymentType } from 'src/app/models/EmploymentType';
 import { TranslateService } from '@ngx-translate/core';
 import { HiringStatus } from 'src/app/models/HiringStatus';
@@ -126,7 +126,11 @@ export class JobPreferencesPage implements OnInit {
   }
 
   ngOnInit() {
-    this.formMode = this.route.snapshot.queryParamMap.get("mode") as any || 'default';
+    this.router.events
+      .pipe(filter((event)=>event instanceof NavigationEnd && this.router.url.includes('job-preferences')))
+      .subscribe(()=>{
+        this.formMode = this.route.snapshot.queryParamMap.get("mode") as any || 'default';
+      })
 
     // Step 1. Load candidate data
     let candidate$ = this.cs.registerCandidateDataObserverV2(true, true)

@@ -5,8 +5,9 @@ import { IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonChec
 import { TopbarComponent } from 'src/app/components/topbar/topbar.component';
 import { BackButtonComponent } from 'src/app/back-button/back-button.component';
 import { UxButtonComponent } from 'src/app/submodules/angular-ux-button/standalone/ux-button.component';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
+import { filter } from 'rxjs';
 
 /**
  * Use variable to display two languages and create two different components
@@ -37,7 +38,11 @@ export class TermsAndConditionsPage implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.mode = this.route.snapshot.queryParamMap.get("mode") as any || 'form';
+    this.router.events
+      .pipe(filter((event)=>event instanceof NavigationEnd && this.router.url.includes('terms-and-conditions')))
+      .subscribe(()=>{
+        this.mode = this.route.snapshot.queryParamMap.get("mode") as any || 'form';
+      })
   }
 
   skip(){
