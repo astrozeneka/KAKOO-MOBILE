@@ -8,7 +8,7 @@ import { SocialAccountInputComponent } from 'src/app/components/social-account-i
 import { catchError, filter, finalize, forkJoin, Observable, throwError } from 'rxjs';
 import { Candidate } from 'src/app/models/Candidate';
 import { ContentService } from 'src/app/services/content.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { key } from 'ionicons/icons';
 import { displayErrors } from 'src/app/utils/display-errors';
@@ -87,7 +87,12 @@ export class SocialAccountsPage implements OnInit {
   }
 
   ngOnInit() {
-    this.formMode = this.route.snapshot.queryParamMap.get("mode") as any || 'default';
+    // Handle the form mode
+    this.router.events
+      .pipe(filter((event)=>event instanceof NavigationEnd && this.router.url.includes('social-accounts')))
+      .subscribe((event)=>{
+        this.formMode = this.route.snapshot.queryParamMap.get("mode") as any || 'default';
+      })
 
     // Step 1. Load candidate data
     this.cs.registerCandidateDataObserverV2()
