@@ -193,16 +193,21 @@ export class ContentService {
       // Language proof
       `${environment.apiEndpoint}/login?language=fr`, data, {observe: 'response'}
     )
-      .pipe(switchMap((response, i) => {
-        // Return an observable
-        return from(new Promise(async(resolve)=>{
-          if (response.headers.get('Authorization')){
-            await this.token.set(response.headers.get('Authorization')!)
-            console.log("Token set to " + response.headers.get('Authorization'))
-            resolve(response)
-          }
-        }))
-      }))
+      .pipe(
+        catchError((error)=>{
+          return throwError(()=>error)
+        }),
+        switchMap((response, i) => {
+          // Return an observable
+          return from(new Promise(async(resolve)=>{
+            if (response.headers.get('Authorization')){
+              await this.token.set(response.headers.get('Authorization')!)
+              console.log("Token set to " + response.headers.get('Authorization'))
+              resolve(response)
+            }
+          }))
+        })
+      )
       
     
       /*.pipe(map((response: HttpResponse<any>)=>{

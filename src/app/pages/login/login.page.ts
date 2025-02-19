@@ -263,7 +263,7 @@ export class LoginPage extends AbstractPage implements OnInit {
             message: this.translate.instant("Connection failed. Please check your internet connection"),
             type: 'login-feedback' as any
           })
-        } else if (error.status == 401){
+        } else if (error.status == 401 || error.status == 400){
           this.fs.registerNow({
             message: this.translate.instant("Invalid credentials"),
             //type: 'login-feedback' as any
@@ -276,6 +276,7 @@ export class LoginPage extends AbstractPage implements OnInit {
         return throwError(error)
       }), finalize(()=>{this.formIsLoading = false}))
       .subscribe((response)=>{
+        console.log(`Response ${JSON.stringify(response)}`)
         this.credentialFailed = false
         // Here, redirect the user to the next page
 
