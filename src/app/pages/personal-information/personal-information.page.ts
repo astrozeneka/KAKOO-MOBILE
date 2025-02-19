@@ -8,7 +8,7 @@ import { ChipInputComponent } from 'src/app/components/chip-input/chip-input.com
 import { phoneFullRequired, phoneFullValidator, PhoneSelectorComponent } from "../../submodules/phone-selector/phone-selector.component";
 import { Candidate, CityEntity, CountryEntity, LanguageEntity, StateEntity } from 'src/app/models/Candidate';
 import { ContentService } from 'src/app/services/content.service';
-import { catchError, filter, finalize, Observable, throwError } from 'rxjs';
+import { catchError, filter, finalize, forkJoin, Observable, of, throwError, switchMap, tap } from 'rxjs';
 import { UxButtonComponent } from "../../submodules/angular-ux-button/standalone/ux-button.component";
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { ProdDebugButtonComponent } from 'src/app/dev-prod-components/debug-button/prod-debug-button/prod-debug-button.component';
@@ -22,6 +22,7 @@ import { Location } from '@angular/common';
 import { I18nPipeShortened } from 'src/app/i18n.pipe';
 import { countryData, countryENByName, countryENDict } from 'src/app/utils/country-data';
 import { DailyRateValidator, YearOfExperienceValidator } from 'src/app/utils/validators';
+import { language } from 'ionicons/icons';
 
 interface ECountryEntity extends CountryEntity {
   code2: string|null
@@ -174,6 +175,7 @@ export class PersonalInformationPage implements OnInit {
     // OLd way of loading candidate data
     let extractedData: Candidate|null = await this.cs.candidateData.get();
     console.log(extractedData)
+    console.log(`Extracted languages: ${JSON.stringify(extractedData?.languageEntities)}`)
 
     // 1.a - Patch the phone number
     extractedData = {
@@ -195,7 +197,6 @@ export class PersonalInformationPage implements OnInit {
     // Feature for a better feedback management (I think it is ok)
     this.form.statusChanges.subscribe((status)=>{
       if (this.form.invalid) {
-        console.log("Form is invalid")
         displayErrors(this.form, this.displayedError, (v)=>this.translate.instant(v))
         this.cdr.detectChanges()
       }
@@ -333,18 +334,53 @@ export class PersonalInformationPage implements OnInit {
     let data = {
       ...this.form.value,
       phoneCode,
-      phoneNumber
+      phoneNumber,
+      languageEntities: [] // <= experimental (how it works?)
       // TODO birthday, Experience
     }
     console.log(data)
     this.formIsLoading = true
-    // Develop the patch method
+    // Delete the languages (it need to be deleted separatedly using /v2/self-candidate/8226/delete-language/${languageId} endpoint )
+    let deleteObservables: any[] = []
+    this.candidate?.languageEntities?.forEach((languageEntity)=>{
+      if (this.form.value.languageEntities.indexOf(languageEntity) == -1){
+        console.log(`Delete language ${languageEntity.id}`)
+        deleteObservables.push(
+          this.cs.delete_exp(`/api/v2/self-candidate/${this.candidate?.candidateId}/delete-language/${languageEntity.id}`, {})
+            .pipe(catchError((error)=>{
+              console.log("Error while deleting language " + JSON.stringify(error))
+              return throwError(()=>error)  
+            }))
+        )
+      }
+    })
+    // Language to be inserted
+    /*let insertData: any[] = []
+    this.form.value.languageEntities.forEach((languageEntity:LanguageEntity)=>{
+      if (this.candidate?.languageEntities?.findIndex((l)=>l.id == languageEntity.id) == -1){
+        insertData.push(languageEntity)
+      }
+    })*/
+
+    // Update the candidate basic information
     this.cs.post_exp('/api/v1/self-candidate/basic-information', data, {})
       .pipe(
-        catch400Error(this.cs), // Experimental feature
-        finalize(()=>{this.formIsLoading = false})
+        catchError((error)=>{
+          console.log(`Error while updating basic information ${JSON.stringify(error)}`)
+          return throwError(()=>error)
+        }),
+        switchMap(()=>{
+          // Update the candidate language separately since it is not updated by the basic-information endpoint
+          return this.cs.post_exp(`/api/v2/self-candidate/${this.candidate?.candidateId}/add-language`, this.form.value.languageEntities, {})
+            .pipe(catchError((error)=>{
+              console.log(`Error when inserting new languages ${JSON.stringify(error)}`)
+              return throwError(()=>error)
+            }))
+        }),
+        finalize(()=>{this.formIsLoading = false}),
       )
       .subscribe(async (response)=>{
+        console.log(`Retrieve response: ${JSON.stringify(response)}`)
         let candidate: Candidate = response as Candidate
         await this.cs.candidateData.set(candidate)
         if (this.formMode == 'default'){
@@ -354,5 +390,23 @@ export class PersonalInformationPage implements OnInit {
           this.location.back()
         }
       })
+
+    // Develop the patch method
+    /*this.cs.post_exp('/api/v1/self-candidate/basic-information', data, {})
+      .pipe(
+        catch400Error(this.cs), // Experimental feature
+        finalize(()=>{this.formIsLoading = false})
+      )
+      .subscribe(async (response)=>{
+        console.log(`Retrieve response: ${JSON.stringify(response)}`)
+        let candidate: Candidate = response as Candidate
+        await this.cs.candidateData.set(candidate)
+        if (this.formMode == 'default'){
+          this.router.navigate(['/add-skills'])
+        } else {
+          this.cs.requestCandidateDataRefresh()
+          this.location.back()
+        }
+      })*/
   }
 }

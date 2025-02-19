@@ -266,7 +266,10 @@ export class LoginPage extends AbstractPage implements OnInit {
         } else if (error.status == 401){
           this.fs.registerNow({
             message: this.translate.instant("Invalid credentials"),
-            type: 'login-feedback' as any
+            //type: 'login-feedback' as any
+            color: "danger",
+            type: "toast",
+            position: "bottom"
           })
         }
         this.credentialFailed = true
@@ -280,7 +283,7 @@ export class LoginPage extends AbstractPage implements OnInit {
         this.cs.requestUserDataRefresh().then(()=>{
           setTimeout(()=>{
             this.cs.requestCandidateDataRefresh()
-          }, 200)
+          }, 0) // Before it was 200
         })
         this.form.reset()
         /*this.cs.get_exp('/api/v1/self-candidate/get-user', {}) 

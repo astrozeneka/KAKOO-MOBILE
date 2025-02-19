@@ -306,16 +306,30 @@ export class WelcomePage implements OnInit {
       let postResponse:any = await (()=>{ // Experimental feature
         this.formIsLoading = true;
         try {
-          return firstValueFrom(this.cs.post_exp(`/api/v1/self-candidate/upload-resume/candidate-id/${registeredCandidate.candidateId}`, formData, {}))
+          return firstValueFrom(
+            this.cs.post_exp(`/api/v1/self-candidate/upload-resume/candidate-id/${registeredCandidate.candidateId}`, formData, {})
+              .pipe(
+                catchError((error)=>{
+                  console.log(`Error when saving file id to the server: ${JSON.stringify(error)}`)
+                  console.log("The error is not fatal, bypassing")
+                  return throwError(()=>error)
+                }),
+                finalize(()=>{
+                  this.formIsLoading = false;
+                  this.form.get('file')?.setValue(null)
+                  this.router.navigate(['/personal-information']);
+                })
+              )
+          )
         } catch (error) {
           return throwError(error)
         }
       })();
-      this.formIsLoading = false
+      /*this.formIsLoading = false
 
       this.form.get('file')?.setValue(null) // Try to remove the file-card information (doesn't work)
       // Finally, navigate to the next page
-      this.router.navigate(['/personal-information']);
+      this.router.navigate(['/personal-information']);*/
     }else{
       console.error("(3/3) Skipping File upload, Candidate ID is not found")
     }

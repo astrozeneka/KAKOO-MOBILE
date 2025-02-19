@@ -198,7 +198,7 @@ export class ContentService {
         return from(new Promise(async(resolve)=>{
           if (response.headers.get('Authorization')){
             await this.token.set(response.headers.get('Authorization')!)
-            console.log("Token set")
+            console.log("Token set to " + response.headers.get('Authorization'))
             resolve(response)
           }
         }))
